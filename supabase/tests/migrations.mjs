@@ -1,0 +1,197 @@
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { readdir, readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const db = new PGlite({ extensions: { pgcrypto } })
+try {
+  await db.exec(`
+    create schema auth;
+    create schema extensions;
+    create schema storage;
+    create role anon;
+    create role authenticated;
+    create role service_role;
+    create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+    create table storage.objects(bucket_id text,name text);
+    create table auth.users(id uuid primary key, email text, phone text, raw_user_meta_data jsonb);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
+    $$;
+    grant usage on schema auth,extensions,public to anon,authenticated;
+  `)
+  for (const file of (await readdir(new URL('../migrations/', import.meta.url))).sort()) {
+    const sql = await readFile(new URL('../migrations/' + file, import.meta.url), 'utf8')
+    // Logical replication is provided by Supabase, not the embedded test engine.
+    try {
+      await db.exec(sql.replace(/^alter publication supabase_realtime.*$/gm, ''))
+    } catch (e) {
+      throw new Error(file + ': ' + e.message, { cause: e })
+    }
+  }
+  const owner = '11111111-1111-4111-8111-111111111111'
+  const guest = '22222222-2222-4222-8222-222222222222'
+  await db.exec(`insert into auth.users values ('${owner}','owner@example.test',null,'{"name":"Owner"}'),
+    ('${guest}','guest@example.test',null,'{"name":"Guest"}');`)
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false);`)
+  const created = await db.query(`select create_wedding($1::jsonb) as id`, [
+    JSON.stringify({
+      names: 'Test wedding',
+      starts_at: '2030-01-01T12:00:00Z',
+      venue: 'Hall',
+      country: 'Malawi',
+      region: 'Central',
+      timezone: 'Africa/Blantyre',
+      visibility: 'private',
+      access_type: 'open',
+      opens_at: '2020-01-01T00:00:00Z',
+      closes_at: '2040-01-01T00:00:00Z',
+      procession_at: '2030-01-01T14:00:00Z',
+      max_slots: 10,
+    }),
+  ])
+  const w = created.rows[0].id
+  const code = (await db.query('select wedding_code($1) as code', [w])).rows[0].code
+  await db.exec(`select set_config('request.jwt.claim.sub','${guest}',false);`)
+  assert.equal((await db.query('select count(*)::int as n from weddings where id=$1', [w])).rows[0].n, 0)
+  assert.equal((await db.query('select lookup_wedding($1) as w', [code])).rows[0].w.id, w)
+  await assert.rejects(
+    () => db.query('select queue_action($1,gen_random_uuid(),$2,$3::jsonb)', [w, 'pause', '{}']),
+    /Permission denied/,
+  )
+  await db.query('select join_wedding($1)', [code])
+  assert.equal((await db.query('select count(*)::int as n from weddings where id=$1', [w])).rows[0].n, 1)
+  const data = JSON.stringify({
+    name: 'Guest',
+    kind: 'individual',
+    people: 1,
+    slot: 0,
+    consent: true,
+    song: 'Song',
+  })
+  const registration = (await db.query('select register_slot($1,$2,$3::jsonb) as r', [w, code, data])).rows[0]
+    .r
+  await db.exec("set role anon; select set_config('request.jwt.claim.sub','',false)")
+  const anonymous = (
+    await db.query('select register_slot($1,$2,$3::jsonb) as r', [
+      w,
+      code,
+      JSON.stringify({ name: 'Anonymous', kind: 'individual', people: 1, slot: 1, consent: true }),
+    ])
+  ).rows[0].r
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${guest}',false)`)
+  await assert.rejects(
+    () => db.query('select register_slot($1,$2,$3::jsonb,$4,null)', [w, code, data, anonymous.id]),
+    /Invalid registration access/,
+  )
+  assert.ok(registration.id)
+  assert.equal(
+    (await db.query('select registration_receipt($1,$2,$3) as r', [w, anonymous.id, anonymous.token])).rows[0]
+      .r.name,
+    'Anonymous',
+  )
+  await assert.rejects(
+    () => db.query('select registration_receipt($1,$2,$3)', [w, anonymous.id, 'wrong']),
+    /Invalid registration access/,
+  )
+  await assert.rejects(
+    () => db.query('select register_slot($1,$2,$3::jsonb)', [w, code, data]),
+    /already reserved/,
+  )
+  await db.exec(`select set_config('request.jwt.claim.sub','${owner}',false);`)
+  const queue = await db.query('select id from registrations where wedding_id=$1', [w])
+  await db.query('select queue_action($1,gen_random_uuid(),$2,$3::jsonb)', [
+    w,
+    'call',
+    JSON.stringify({ id: queue.rows[0].id }),
+  ])
+  assert.equal(
+    (await db.query('select status from registrations where wedding_id=$1', [w])).rows[0].status,
+    'calling',
+  )
+  const event = '33333333-3333-4333-8333-333333333333'
+  const rev = (await db.query('select queue_action($1,$2,$3,$4::jsonb) as rev', [w, event, 'pause', '{}']))
+    .rows[0].rev
+  assert.equal(
+    (await db.query('select queue_action($1,$2,$3,$4::jsonb) as rev', [w, event, 'pause', '{}'])).rows[0].rev,
+    rev,
+  )
+  await assert.rejects(
+    () =>
+      db.query('select queue_action($1,gen_random_uuid(),$2,$3::jsonb)', [
+        w,
+        'done',
+        JSON.stringify({ id: anonymous.id }),
+      ]),
+    /Queue changed/,
+  )
+  const guestId = (
+    await db.query('select manage($1,$2,$3::jsonb) as r', [
+      w,
+      'guest.add',
+      JSON.stringify({ name: 'Arriving guest' }),
+    ])
+  ).rows[0].r.id
+  await db.query("select check_in($1,$2,true,'2030-01-01T12:00:00Z',gen_random_uuid())", [w, guestId])
+  await db.query("select check_in($1,$2,false,'2030-01-01T11:00:00Z',gen_random_uuid())", [w, guestId])
+  assert.ok(
+    (await db.query('select checked_at from attendance where guest_id=$1', [guestId])).rows[0].checked_at,
+  )
+  await db.exec('reset role')
+  const rolePermissions = {
+    mc: ['queue', 'attendance'],
+    protocol: ['queue', 'attendance', 'checklist'],
+    chair: ['team', 'checklist', 'budget', 'pledges'],
+    treasurer: ['budget', 'pledges'],
+    usher: ['attendance'],
+    vendor: ['checklist'],
+  }
+  const perms = [
+    'wedding',
+    'team',
+    'programme',
+    'guests',
+    'attendance',
+    'queue',
+    'checklist',
+    'budget',
+    'pledges',
+  ]
+  for (const [role, allowed] of Object.entries(rolePermissions)) {
+    const uid = (
+      await db.query(
+        'insert into auth.users(id,raw_user_meta_data) values(gen_random_uuid(),$1::jsonb) returning id',
+        [JSON.stringify({ name: role })],
+      )
+    ).rows[0].id
+    await db.query('insert into memberships values($1,$2,$3)', [w, uid, role])
+    await db.exec('set role authenticated')
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [uid])
+    for (const permission of perms) {
+      assert.equal(
+        (await db.query('select can($1,$2) as allowed', [w, permission])).rows[0].allowed,
+        allowed.includes(permission),
+        role + ' ' + permission,
+      )
+    }
+    await db.exec('reset role')
+  }
+  await db.exec("set role anon; select set_config('request.jwt.claim.sub','',false)")
+  await assert.rejects(() => db.query('select * from guests'), /permission denied/)
+  await assert.rejects(() => db.query('select schedule_reminders()'), /permission denied/)
+  await db.exec('reset role; update security_settings set challenges_enabled=true')
+  const ticket = (await db.query("select issue_challenge('lookup','test-client') as token")).rows[0].token
+  await db.exec('set role anon')
+  await assert.rejects(() => db.query('select lookup_wedding($1)', [code]), /Human verification required/)
+  assert.equal((await db.query('select lookup_wedding($1,$2) as w', [code, ticket])).rows[0].w.id, w)
+  await assert.rejects(
+    () => db.query('select lookup_wedding($1,$2)', [code, ticket]),
+    /Human verification expired/,
+  )
+  console.log('Migrations and permission, private discovery, registration and queue checks passed.')
+} finally {
+  await db.close()
+}

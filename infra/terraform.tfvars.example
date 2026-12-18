@@ -1,0 +1,4 @@
+organization_id = "your-organization-id"
+environment = "staging"
+region = "eu-west-1"
+# Supply TF_VAR_database_password through the environment.

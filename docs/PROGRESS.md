@@ -1,0 +1,17 @@
+# Build progress
+
+| Phase | Status | Evidence |
+| --- | --- | --- |
+| Foundation | Implemented | Expo workspace, migrations, seed and CI |
+| Weddings and roles | Implemented | Creation, invitation, programme and permission functions |
+| Guest experience | Implemented | Discovery, join, registration, guest import and access requests |
+| Live control | Implemented | Queue actions, attendance, offline outbox and display |
+| Planning | Implemented | Checklist, budget, pledges and notification worker |
+| Hardening | Partial verification | Embedded PostgreSQL policy checks and browser tests |
+| Launch | Requires environment | Signing, hosted providers, load testing and restore rehearsal |
+
+The supplied ZIP did not contain the named SQL schema or HTML prototypes. The schema was derived from the SRS and master prompt. See the ADRs for the slot allocation and platform choices.
+
+The remaining launch work requires configured services and platform credentials. Track it in the launch checklist and test plan. The source contains deployment and build workflows, but no hosted environment has been provisioned.
+
+Web, iOS and Android JavaScript exports were generated successfully. An unsigned Windows installer and unpacked desktop build were produced in `apps/desktop/release`. Native signing and a hosted Supabase integration test remain pending. Local Supabase startup was blocked because Docker and Podman are unavailable in this environment.

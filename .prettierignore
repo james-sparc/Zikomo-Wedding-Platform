@@ -1,0 +1,8 @@
+node_modules
+reference
+**/dist
+**/.expo
+package-lock.json
+supabase/migrations
+playwright-report
+test-results

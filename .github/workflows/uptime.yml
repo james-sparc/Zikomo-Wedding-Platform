@@ -1,0 +1,18 @@
+name: Check deployed service
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check web and database
+        env:
+          WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
+          SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$WEB_URL"
+          curl --fail --silent --show-error "$WEB_URL/healthz"
+          curl --fail --silent --show-error -X POST "$SUPABASE_URL/rest/v1/rpc/health" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{}'
