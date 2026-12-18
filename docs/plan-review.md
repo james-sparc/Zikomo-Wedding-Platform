@@ -14,6 +14,8 @@ This review compares the source with the master build prompt and SRS. Implementa
 
 The Windows installer is unsigned. Web, iOS and Android JavaScript exports succeeded. Local Supabase could not start without Docker or Podman. Browser tests use a simulated API and embedded PostgreSQL tests do not establish hosted service compatibility. See [requirements coverage](requirements.md), [test plan](test-plan.md) and [launch checklist](launch.md).
 
+The first dependency audit found eight high-severity findings. Electron was upgraded and patched transitive versions were pinned. The high-severity audit now passes with 31 moderate findings remaining. The Expo compatibility patches run during installation and must be reviewed when upgrading Expo. Review the remaining advisories before launch.
+
 ## Release 2 backlog
 
 1. After Release 1 acceptance, prioritize seating charts, shareable RSVP and day-of timeline status.

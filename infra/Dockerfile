@@ -4,6 +4,7 @@ COPY package*.json ./
 COPY apps/client/package.json apps/client/package.json
 COPY apps/desktop/package.json apps/desktop/package.json
 COPY packages/domain/package.json packages/domain/package.json
+COPY scripts/patch-dependencies.cjs scripts/patch-dependencies.cjs
 ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 RUN npm ci
 COPY apps/client apps/client

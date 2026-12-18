@@ -2,12 +2,14 @@
   "name": "zikomo",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": ">=22.12.0" },
   "workspaces": [
     "apps/client",
     "apps/desktop",
     "packages/domain"
   ],
   "scripts": {
+    "postinstall": "node scripts/patch-dependencies.cjs",
     "dev": "expo start apps/client",
     "web": "expo start apps/client --web",
     "desktop": "npm run start --workspace @zikomo/desktop",
@@ -21,6 +23,12 @@
     "format": "prettier --write apps/client/app apps/client/src apps/desktop/main.cjs packages/domain/src supabase/functions supabase/tests e2e",
     "db:start": "supabase start",
     "db:reset": "supabase db reset"
+  },
+  "overrides": {
+    "decode-uri-component": "0.5.1",
+    "image-size": "2.4.0",
+    "postcss": "8.5.35",
+    "tar": "8.1.10"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

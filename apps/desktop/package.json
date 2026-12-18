@@ -9,15 +9,31 @@
     "start": "electron .",
     "package": "electron-builder"
   },
-  "devDependencies": { "electron": "38.8.6", "electron-builder": "^26.0.0" },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.0.0"
+  },
   "build": {
     "appId": "app.zikomo.desktop",
     "productName": "Zikomo",
     "icon": "../client/assets/icon.png",
-    "directories": { "output": "release" },
-    "files": ["main.cjs"],
-    "extraResources": [{ "from": "../client/dist", "to": "web" }],
-    "win": { "target": "nsis" },
-    "mac": { "target": "dmg" }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../client/dist",
+        "to": "web"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    }
   }
 }

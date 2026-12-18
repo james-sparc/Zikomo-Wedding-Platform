@@ -4,7 +4,7 @@ Zikomo manages wedding programmes, guest attendance and gift procession queues. 
 
 ## Local setup
 
-Install Node.js 22 or newer and Docker Desktop. From the repository root run:
+Install Node.js 22.12 or newer and Docker Desktop. From the repository root run:
 
 ```sh
 npm ci
@@ -47,3 +47,5 @@ The embedded database tests exercise PostgreSQL migrations and selected policies
 - `docs` contains architecture, security, design and operations guidance.
 
 See [deployment](docs/runbooks/deploy.md), [launch readiness](docs/launch.md) and [progress](docs/PROGRESS.md).
+
+See the [plan review](docs/plan-review.md) and [Rust desktop assessment](docs/rust-desktop-assessment.md) for acceptance gaps and the proposed Tauri migration.
