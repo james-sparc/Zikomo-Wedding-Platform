@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import NetInfo from '@react-native-community/netinfo'
+import { Platform } from 'react-native'
 import { randomUUID } from 'expo-crypto'
 import {
   can,
@@ -59,13 +60,21 @@ export function useWorkspace(user: SessionUser | null, wid: string | null, code:
     writes.current = write
     return write
   }
-  useEffect(
-    () =>
-      NetInfo.addEventListener((state) =>
-        setOnline(state.isConnected !== false && state.isInternetReachable !== false),
-      ),
-    [],
-  )
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const update = () => setOnline(window.navigator.onLine)
+      update()
+      window.addEventListener('online', update)
+      window.addEventListener('offline', update)
+      return () => {
+        window.removeEventListener('online', update)
+        window.removeEventListener('offline', update)
+      }
+    }
+    return NetInfo.addEventListener((state) =>
+      setOnline(state.isConnected !== false && state.isInternetReachable !== false),
+    )
+  }, [])
   useEffect(() => {
     let live = true
     outRef.current = []
