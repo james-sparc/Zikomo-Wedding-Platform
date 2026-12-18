@@ -17,6 +17,8 @@ import {
 import { Button, Form, Label, Sheet, Title, palette, s, type Field } from './ui'
 import { db, errorMessage, rpc } from './api'
 import { useChallenge } from './challenge'
+import { isTauri } from './tauri'
+import { WebScanner } from './WebScanner'
 
 export function QR({ value }: { value: string }) {
   const qr = QRCode.create(value, { errorCorrectionLevel: 'M' }).modules
@@ -31,6 +33,10 @@ export function QR({ value }: { value: string }) {
   )
 }
 export function Scanner({ onCode, onClose }: { onCode: (v: string) => void; onClose: () => void }) {
+  return Platform.OS === 'web' ? <WebScanner onCode={onCode} onClose={onClose} /> :
+    <NativeScanner onCode={onCode} onClose={onClose} />
+}
+function NativeScanner({ onCode, onClose }: { onCode: (v: string) => void; onClose: () => void }) {
   const [permission, request] = useCameraPermissions()
   const [scanned, setScanned] = useState(false)
   return (
@@ -49,8 +55,8 @@ export function Scanner({ onCode, onClose }: { onCode: (v: string) => void; onCl
               ? undefined
               : ({ data }) => {
                   setScanned(true)
-                  onCode(data)
                   onClose()
+                  onCode(data)
                 }
           }
         />
@@ -67,10 +73,9 @@ export function InviteSheet({ w, onClose }: { w: Wedding; onClose: () => void })
       .catch((e) => setError(errorMessage(e)))
   }, [w.id])
   const link =
-    (process.env.EXPO_PUBLIC_WEB_URL ||
-      (Platform.OS === 'web' ? window.location.origin : 'https://zikomo.example')) +
-    '/join/' +
-    code
+    isTauri() && !process.env.EXPO_PUBLIC_WEB_URL ? 'zikomo://join/' + code :
+      (process.env.EXPO_PUBLIC_WEB_URL ||
+        (Platform.OS === 'web' ? window.location.origin : 'https://zikomo.example')) + '/join/' + code
   return (
     <Sheet title="Invitation & QR" onClose={onClose}>
       <Title>{w.names}</Title>

@@ -5,6 +5,7 @@ import * as Linking from 'expo-linking'
 import { db, errorMessage } from './api'
 import { Button, Form, Label, Sheet, s, type Field } from './ui'
 import { Captcha } from './Captcha'
+import { isTauri, openTauriAuth } from './tauri'
 
 export async function handleAuthUrl(url: string) {
   const parsed = new URL(url)
@@ -36,7 +37,8 @@ export function AuthSheet({ onClose, t }: { onClose: () => void; t: (s: string) 
   const [captchaToken, setCaptchaToken] = useState('')
   const needsCaptcha = !!process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY
   const redirect =
-    Platform.OS === 'web' ? window.location.origin + '/auth/callback' : Linking.createURL('auth/callback')
+    isTauri() ? 'zikomo://auth/callback' :
+      Platform.OS === 'web' ? window.location.origin + '/auth/callback' : Linking.createURL('auth/callback')
   const fields: Field[] =
     mode === 'Verify code'
       ? [{ key: 'code', label: 'Verification code', required: true }]
@@ -109,9 +111,14 @@ export function AuthSheet({ onClose, t }: { onClose: () => void; t: (s: string) 
     try {
       const { data, error } = await db.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: redirect, skipBrowserRedirect: Platform.OS !== 'web' },
+        options: { redirectTo: redirect, skipBrowserRedirect: isTauri() || Platform.OS !== 'web' },
       })
       if (error) throw error
+      if (isTauri() && data.url) {
+        await openTauriAuth(data.url)
+        onClose()
+        return
+      }
       if (Platform.OS !== 'web' && data.url) {
         const result = await WebBrowser.openAuthSessionAsync(data.url, redirect)
         if (result.type === 'success') {

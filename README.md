@@ -1,6 +1,6 @@
 # Zikomo
 
-Zikomo manages wedding programmes, guest attendance and gift procession queues. The shared Expo application runs on web, iOS and Android. An Electron shell packages the same web export for Windows and macOS. Supabase provides PostgreSQL, authentication, storage and realtime events.
+Zikomo manages events, wedding programmes, guest attendance and gift procession queues. The shared Expo application runs on web, iOS and Android. Tauri packages the web export for Windows and macOS. Supabase provides PostgreSQL, authentication, storage and realtime events.
 
 ## Local setup
 
@@ -18,9 +18,19 @@ The local seed creates two accounts, `couple@zikomo.test` and `mc@zikomo.test`, 
 
 ## Desktop
 
-Set the client environment first, then run `npm run build:web`. Install the Electron binary with `npm rebuild electron` if installation skipped it. Run `npm run desktop` to open the exported app. Build installers with `npm run build:desktop` on the target operating system. Signing and notarization require platform credentials.
+Set the client environment first. Install Rust stable and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for the target OS. Run `npm run build:desktop` to export the web app and build a Tauri installer on Windows or macOS. Run `npm run dev --workspace @zikomo/tauri` after building the web export for local development. Signing and notarization require platform credentials.
+
+Electron remains available as a fallback with `npm run build:web`, `npm run desktop` and `npm run build:electron`. Remove it after the Tauri builds and device checks pass.
 
 An unconfigured build also offers a connection screen for the Supabase URL and public key. Apply the Zikomo migrations to that project first. Set the canonical web URL at build time for shareable invitation and private editing links.
+
+For Tauri sign-in and password recovery, allow `zikomo://auth/callback` in Supabase Auth redirect URLs. Test the installed app’s deep links on each OS.
+
+## Events and room entry
+
+Create an event from the home screen and share its invitation QR or join code. For open events, attendees can register and save their personal QR. Invite-only events require access approval. Owners add rooms under **Rooms**. Staff select a room and scan an attendee QR to mark the attendee present automatically. Display the room QR at its entrance so attendees can scan it and check themselves in. Repeated scans retain the original attendance record.
+
+Room check-in currently requires a network connection. Room QR codes and personal QR codes are bearer credentials, so share them carefully. A room QR can be scanned from another location if copied.
 
 ## Checks
 
@@ -39,7 +49,7 @@ The embedded database tests exercise PostgreSQL migrations and selected policies
 ## Repository
 
 - `apps/client` contains the universal interface and routes.
-- `apps/desktop` contains the desktop shell.
+- `apps/tauri` contains the Rust desktop shell. `apps/desktop` contains the Electron fallback.
 - `packages/domain` contains shared types, permissions, formatting and queue logic.
 - `supabase/migrations` contains the database and API contract.
 - `supabase/functions` contains notification delivery and cover scanning.

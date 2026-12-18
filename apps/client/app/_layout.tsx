@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router'
+import { Stack, useRouter } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useFonts } from 'expo-font'
 import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces/600SemiBold'
@@ -10,9 +10,11 @@ import { ErrorBoundary } from '../src/telemetry'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Platform, View } from 'react-native'
 import { loadConnection } from '../src/api'
+import { isTauri, listenForTauriLinks } from '../src/tauri'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000 } } })
 export default function Layout() {
+  const router = useRouter()
   const [loaded, fontError] = useFonts({
     Fraunces_600SemiBold,
     Figtree_400Regular,
@@ -20,6 +22,16 @@ export default function Layout() {
     Figtree_700Bold,
   })
   const [connectionReady, setConnectionReady] = useState(false)
+  useEffect(() => {
+    if (!connectionReady || !isTauri()) return
+    let active = true
+    let stop: (() => void) | undefined
+    void listenForTauriLinks(router).then((unlisten) => {
+      if (active) stop = unlisten
+      else unlisten()
+    }).catch(() => {})
+    return () => { active = false; stop?.() }
+  }, [connectionReady, router])
   useEffect(() => {
     loadConnection()
       .catch(() => {})

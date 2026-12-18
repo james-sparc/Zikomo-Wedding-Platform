@@ -191,7 +191,36 @@ try {
     () => db.query('select lookup_wedding($1,$2)', [code, ticket]),
     /Human verification expired/,
   )
-  console.log('Migrations and permission, private discovery, registration and queue checks passed.')
+  await db.exec("reset role; update security_settings set challenges_enabled=false")
+  {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`)
+  const event = (await db.query('select create_event($1::jsonb) as id', [JSON.stringify({
+    names: 'Conference', starts_at: '2030-01-01T12:00:00Z', venue: 'Hall',
+    country: 'Malawi', region: 'Central', timezone: 'Africa/Blantyre',
+    visibility: 'public', access_type: 'open',
+  })])).rows[0].id
+  await db.query('select room_manage($1,$2)', [event, 'Hall A'])
+  const room = (await db.query('select room_list($1) as rooms', [event])).rows[0].rooms[0]
+  assert.ok(room.token)
+  await db.exec("reset role; set role anon; select set_config('request.jwt.claim.sub','',false)")
+  const anonymous = (await db.query('select register_event_guest($1,$2) as r', [event, 'Visitor'])).rows[0].r
+  await assert.rejects(() => db.query('select room_staff_check_in($1,$2,$3)', [event, room.id, anonymous.guest_token]), /permission denied/i)
+  const self = (await db.query('select room_self_check_in($1,$2) as r', [room.token, anonymous.guest_token])).rows[0].r
+  assert.equal(self.name, 'Visitor')
+  assert.equal(self.already_present, false)
+  assert.equal((await db.query('select room_self_check_in($1,$2) as r', [room.token, anonymous.guest_token])).rows[0].r.already_present, true)
+  await db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub','${guest}',false)`)
+  await db.query('select join_public($1)', [event])
+  const guestRooms = (await db.query('select room_list($1) as rooms', [event])).rows[0].rooms
+  assert.equal(guestRooms[0].token, null)
+  assert.equal((await db.query('select room_self_check_in($1) as r', [room.token])).rows[0].r.already_present, false)
+  await assert.rejects(() => db.query('select room_manage($1,$2)', [event, 'Hall B']), /Permission denied/)
+  await db.exec(`select set_config('request.jwt.claim.sub','${owner}',false)`)
+  assert.equal((await db.query('select room_staff_check_in($1,$2,$3) as r', [event, room.id, anonymous.guest_token])).rows[0].r.already_present, true)
+  assert.equal((await db.query('select count(*)::int as n from room_attendance where wedding_id=$1', [event])).rows[0].n, 2)
+  assert.equal((await db.query('select count(*)::int as n from guests where wedding_id=$1 and status=$2', [event, 'attended'])).rows[0].n, 2)
+  }
+  console.log('Migrations, permissions, registration, queue and room check-in checks passed.')
 } finally {
   await db.close()
 }

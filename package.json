@@ -6,6 +6,7 @@
   "workspaces": [
     "apps/client",
     "apps/desktop",
+    "apps/tauri",
     "packages/domain"
   ],
   "scripts": {
@@ -14,7 +15,9 @@
     "web": "expo start apps/client --web",
     "desktop": "npm run start --workspace @zikomo/desktop",
     "build:web": "npm run export --workspace @zikomo/client",
-    "build:desktop": "npm run package --workspace @zikomo/desktop",
+    "build:desktop": "npm run build --workspace @zikomo/tauri",
+    "build:electron": "npm run package --workspace @zikomo/desktop",
+    "build:tauri": "npm run build --workspace @zikomo/tauri",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspace @zikomo/domain",
     "test:db": "node supabase/tests/migrations.mjs",

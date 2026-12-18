@@ -4,6 +4,7 @@ export type Permission =
 export type Language = 'en' | 'ny' | 'sw' | 'fr'
 export type Wedding = {
   id: string
+  kind?: 'wedding' | 'event'
   owner_id: string | null
   names: string
   starts_at: string

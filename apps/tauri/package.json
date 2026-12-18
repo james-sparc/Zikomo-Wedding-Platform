@@ -1,0 +1,13 @@
+{
+  "name": "@zikomo/tauri",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node ../../scripts/tauri-command.mjs dev",
+    "build": "node ../../scripts/tauri-command.mjs build",
+    "check": "node ../../scripts/tauri-command.mjs info"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

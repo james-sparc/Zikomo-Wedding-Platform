@@ -6,6 +6,11 @@ node_modules/
 **/test-results/
 **/playwright-report/
 *.tsbuildinfo
+**/src-tauri/target/
+**/src-tauri/gen/
+apps/tauri/src-tauri/icons/android/
+apps/tauri/src-tauri/icons/ios/
+.toolchains/
 .env
 .env.*
 !.env.example

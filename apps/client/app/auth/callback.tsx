@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import * as Linking from 'expo-linking'
 import { Platform, View } from 'react-native'
 import { handleAuthUrl } from '../../src/auth'
@@ -8,10 +8,12 @@ import { Button, Form, Label } from '../../src/ui'
 
 export default function Callback() {
   const router = useRouter()
+  const { recovery: alreadyRecovered } = useLocalSearchParams<{ recovery?: string }>()
   const [message, setMessage] = useState('Completing sign in…')
   const [recovery, setRecovery] = useState(false)
   useEffect(() => {
     const run = async () => {
+      if (alreadyRecovered === '1') { setRecovery(true); return }
       const url = Platform.OS === 'web' ? window.location.href : await Linking.getInitialURL()
       if (!url) return
       await handleAuthUrl(url)

@@ -13,17 +13,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
-      - run: npm run build:web
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run build:desktop
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
-      - run: npm run build:desktop
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}
-          path: apps/desktop/release
+          path: apps/tauri/src-tauri/target/release/bundle
   mobile:
     runs-on: ubuntu-latest
     steps:

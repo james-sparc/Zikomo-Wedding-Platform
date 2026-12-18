@@ -32,6 +32,7 @@ import { Management } from './management'
 import { enablePush, unregisterPush } from './push'
 import { track } from './telemetry'
 import { useChallenge } from './challenge'
+import { CreateEventSheet, EventRegistrationSheet, RoomEntry, RoomsPanel, roomToken } from './EventFeatures'
 import {
   Button,
   Busy,
@@ -53,6 +54,7 @@ const navigation: { name: string; icon: IconName; permission?: Permission }[] = 
   { name: 'Overview', icon: 'grid-outline' },
   { name: 'Procession', icon: 'gift-outline', permission: 'queue' },
   { name: 'Guests', icon: 'people-outline', permission: 'attendance' },
+  { name: 'Rooms', icon: 'business-outline', permission: 'attendance' },
   { name: 'Programme', icon: 'calendar-outline' },
   { name: 'Team', icon: 'person-add-outline', permission: 'team' },
   { name: 'Checklist', icon: 'checkbox-outline', permission: 'checklist' },
@@ -63,6 +65,10 @@ const navigation: { name: string; icon: IconName; permission?: Permission }[] = 
 type ModalName =
   | 'auth'
   | 'create'
+  | 'createevent'
+  | 'eventregister'
+  | 'roomscan'
+  | 'selfroom'
   | 'join'
   | 'scan'
   | 'register'
@@ -90,6 +96,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
   const [code, setCode] = useState('')
   const [page, setPage] = useState('My weddings')
   const [modal, setModal] = useState<ModalName>(null)
+  const [selectedRoomToken, setSelectedRoomToken] = useState('')
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState('')
@@ -258,8 +265,9 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
     },
   })
   const allowed = useMemo(
-    () => navigation.filter((n) => !n.permission || (b && can(b.roles, n.permission)) || (!b && false)),
-    [b?.roles],
+    () => navigation.filter((n) => !(b?.wedding.kind === 'event' && n.name === 'Procession') &&
+      (!n.permission || (b && can(b.roles, n.permission)) || (!b && false))),
+    [b?.roles, b?.wedding.kind],
   )
   const roles = b?.roles ?? []
   const queue = b ? activeQueue(b.registrations) : []
@@ -296,7 +304,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
     >
       <Icon name={icon} color={page === name ? p.teal : p.muted} />
       <Text style={[styles.navText, page === name && { color: p.teal, fontFamily: 'Figtree_700Bold' }]}>
-        {t(name)}
+        {t(name === 'My weddings' ? 'My weddings & events' : name)}
       </Text>
     </Pressable>
   )
@@ -432,13 +440,16 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
             {!wid ? (
               <>
                 <View style={styles.heading}>
-                  <Label style={styles.kicker}>ZIKOMO WEDDINGS</Label>
-                  <Title>{t(page)}</Title>
+                  <Label style={styles.kicker}>ZIKOMO EVENTS</Label>
+                  <Title>{t(page === 'My weddings' ? 'My weddings & events' : page)}</Title>
                   <Label>Plan the celebration and keep every procession in sync.</Label>
                 </View>
                 <View style={styles.actions}>
                   <Button icon="add" onPress={() => setModal(user ? 'create' : 'auth')}>
                     {t('Create wedding')}
+                  </Button>
+                  <Button kind="secondary" icon="calendar-outline" onPress={() => setModal(user ? 'createevent' : 'auth')}>
+                    Create event
                   </Button>
                   <Button kind="secondary" icon="qr-code-outline" onPress={() => setModal('join')}>
                     {t('Join by code')}
@@ -548,7 +559,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                         >
                           <View style={styles.heroShade} />
                           <View style={styles.heroContent}>
-                            <Label style={{ color: p.gold, letterSpacing: 2 }}>WEDDING DAY</Label>
+                            <Label style={{ color: p.gold, letterSpacing: 2 }}>{b.wedding.kind === 'event' ? 'EVENT DAY' : 'WEDDING DAY'}</Label>
                             <Text style={styles.heroTitle}>{b.wedding.names}</Text>
                             <Text style={styles.heroText}>
                               {b.wedding.venue} ·{' '}
@@ -564,7 +575,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                               value={b.attendance.filter((a) => a.checked_at).length}
                             />
                           )}
-                          {canQueue && <Metric label={t('Procession')} value={queue.length} />}
+                          {canQueue && b.wedding.kind !== 'event' && <Metric label={t('Procession')} value={queue.length} />}
                         </View>
                         <Card>
                           <Title>{t('Programme')}</Title>
@@ -581,7 +592,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                             <Empty text={t('No items yet')} />
                           )}
                         </Card>
-                        {canQueue && (
+                        {canQueue && b.wedding.kind !== 'event' && (
                           <Button icon="gift-outline" onPress={() => visit('Procession')}>
                             {t('Procession')}
                           </Button>
@@ -596,7 +607,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                             </Button>
                           </Card>
                         )}
-                        <Button
+                        {b.wedding.kind !== 'event' ? <Button
                           kind="secondary"
                           icon="gift-outline"
                           onPress={() => {
@@ -605,7 +616,15 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                           }}
                         >
                           {t('Register')}
-                        </Button>
+                        </Button> : !b.member && b.wedding.access_type === 'open' && (
+                          <Button onPress={() => user ? void join() : setModal('eventregister')}>Register for event</Button>
+                        )}
+                        {b.wedding.kind === 'event' && can(roles, 'wedding') && (
+                          <Button kind="secondary" icon="qr-code-outline" onPress={() => setModal('invite')}>Event invitation & QR</Button>
+                        )}
+                        {(b.member || b.wedding.kind === 'event') && (
+                          <Button kind="secondary" icon="scan-outline" onPress={() => setModal('roomscan')}>Scan room QR to check in</Button>
+                        )}
                         {!canAttend && b.guests[0]?.qr_token && (
                           <Button kind="secondary" icon="qr-code-outline" onPress={() => setModal('guestqr')}>
                             My check in QR
@@ -810,6 +829,9 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                           })}
                       </Card>
                     )}
+                    {page === 'Rooms' && canAttend && (
+                      <RoomsPanel weddingId={b.wedding.id} staff={canAttend} owner={can(roles, 'wedding')} />
+                    )}
                     {page === 'Programme' && !can(roles, 'programme') && (
                       <Card>
                         {b.programme.map((x) => (
@@ -855,6 +877,23 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
             }}
           />
         )}
+        {modal === 'createevent' && <CreateEventSheet onClose={() => setModal(null)} onCreated={(id) => {
+          openWedding(id)
+          void homeQuery.refetch()
+        }} />}
+        {modal === 'eventregister' && b && <EventRegistrationSheet event={b.wedding} code={code} onClose={() => {
+          setModal(null)
+          void ws.refresh()
+        }} />}
+        {modal === 'roomscan' && <Scanner onClose={() => setModal(null)} onCode={(raw) => {
+          const token = roomToken(raw)
+          if (!token) { setNotice('Invalid room QR'); return }
+          setSelectedRoomToken(token)
+          setModal('selfroom')
+        }} />}
+        {modal === 'selfroom' && <Sheet title="Room check-in" onClose={() => setModal(null)}>
+          <RoomEntry token={selectedRoomToken} expectedEvent={b?.wedding.id} />
+        </Sheet>}
         {modal === 'join' && (
           <Sheet title={t('Join by code')} onClose={() => setModal(null)}>
             <Form
@@ -870,6 +909,12 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
           <Scanner
             onClose={() => setModal(null)}
             onCode={(raw) => {
+              const token = roomToken(raw)
+              if (token) {
+                setSelectedRoomToken(token)
+                setModal('selfroom')
+                return
+              }
               if (page === 'Guests' && b) {
                 const g = b.guests.find((x) => x.qr_token === raw)
                 if (g) void attend(g.id, true)
@@ -984,7 +1029,7 @@ function WeddingCard({ w, roles, onPress }: { w: Wedding; roles: string[]; onPre
         <View style={s.wrap}>
           {roles.map((r) => (
             <View key={r} style={s.chip}>
-              <Text style={s.fieldLabel}>{r}</Text>
+              <Text style={s.fieldLabel}>{w.kind === 'event' && r === 'couple' ? 'Organizer' : r}</Text>
             </View>
           ))}
         </View>

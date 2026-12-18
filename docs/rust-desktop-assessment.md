@@ -12,4 +12,4 @@ Keep Expo for iOS and Android and the current web deployment. Tauri also support
 4. Build and sign Windows and macOS installers in CI, including macOS notarization. Compare installer size, startup time, memory and offline behavior with Electron.
 5. Retain Electron until the platform checks pass, then remove its dependencies and update the desktop runbooks.
 
-No migration has been implemented or benchmarked. The current desktop build remains Electron.
+The Tauri shell is now the default desktop build. Electron remains available as a fallback. The shell includes external authentication, deep-link handling and a restricted capability configuration. Native device verification and comparative performance measurements remain open. See [the decision record](adr/005-tauri-desktop-and-room-entry.md).

@@ -3,7 +3,8 @@
 ```mermaid
 flowchart LR
   Client[Expo web iOS Android] --> API[Supabase API and Auth]
-  Desktop[Electron shell] --> Client
+  Desktop[Tauri Rust shell] --> Client
+  Legacy[Electron fallback] --> Client
   API --> DB[(PostgreSQL with RLS)]
   DB --> RT[Realtime events]
   RT --> Client
@@ -34,5 +35,8 @@ The generated PostgREST API exposes RLS protected reads and named RPC functions.
 | `accept_invite`, `report_listing`, `moderate_report` | Invitations and moderation |
 | `update_profile`, `account_export`, `delete_account` | Account and privacy |
 | `health` | Database health probe |
+| `create_event`, `register_event_guest` | Create general events and register open-event attendees |
+| `room_manage`, `room_list`, `room_info` | Manage and resolve room QR codes |
+| `room_staff_check_in`, `room_self_check_in` | Record room and event attendance |
 
 See [permissions](permissions.md), [data dictionary](data.md) and [the security model](security/threat-model.md).
