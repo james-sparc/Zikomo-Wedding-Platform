@@ -58,4 +58,6 @@ The embedded database tests exercise PostgreSQL migrations and selected policies
 
 See [deployment](docs/runbooks/deploy.md), [launch readiness](docs/launch.md) and [progress](docs/PROGRESS.md).
 
+For Codex and contributors, start with the [application map](docs/APP_MAP.md) and [implementation tracker](docs/WORK_TRACKER.md). Workspace owners can use the [activity tracker](docs/activity-tracker.md) to review changes.
+
 See the [plan review](docs/plan-review.md) and [Rust desktop assessment](docs/rust-desktop-assessment.md) for acceptance gaps and the proposed Tauri migration.

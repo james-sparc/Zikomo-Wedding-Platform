@@ -109,6 +109,10 @@ test('organizer creates a wedding and invites an MC', async ({ page }) => {
       invitation = route.request().postDataJSON()
       result = { id: '33333333-3333-4333-8333-333333333333' }
     }
+    if (name === 'workspace_activity') result = [{
+      id: 'activity-1', actor: user, action: 'guest.add', source: 'action',
+      details: {}, created_at: '2030-01-01T12:00:00Z',
+    }]
     await route.fulfill({ json: result, headers })
   })
   await page.goto('/')
@@ -129,6 +133,10 @@ test('organizer creates a wedding and invites an MC', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => invitation?.action).toBe('invite')
   expect(invitation.d.role).toBe('mc')
+  await page.getByRole('button', { name: 'Activity', exact: true }).first().click()
+  await expect(page.getByText('guest.add', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Record changes', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible()
   if (process.env.CAPTURE_DESIGN === '1') {
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 800 })

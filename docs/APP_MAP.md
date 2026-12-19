@@ -1,0 +1,54 @@
+# Application map
+
+## Start here
+
+Zikomo is a universal Expo/React Native app for weddings and general events. Tauri embeds the web export on Windows and macOS. Supabase provides authentication, PostgreSQL, storage and realtime. The same workspace UI serves web, iOS and Android.
+
+| Area | Location | Responsibility |
+| --- | --- | --- |
+| Routes | `apps/client/app/` | Expo Router entry points and deep links |
+| Workspace | `apps/client/src/Workspace.tsx` | Navigation, overview, live procession, attendance and dialogs |
+| Management | `apps/client/src/management.tsx` | Guests, programme, team, checklist, budget, pledges and settings |
+| Events | `apps/client/src/EventFeatures.tsx` | Event creation, registration, room QR and self/staff entry |
+| Activity | `apps/client/src/ActivityTracker.tsx` | Owner activity history, filtering and pagination |
+| Forms and scanning | `apps/client/src/flows.tsx`, `WebScanner.web.tsx` | Registration, QR, camera and code entry |
+| Data access | `apps/client/src/api.ts`, `workspace-data.ts` | Supabase RPC, queries, local cache, outbox and realtime |
+| Identity | `apps/client/src/auth.tsx`, `tauri.ts`, `challenge.tsx` | Sign-in, desktop callbacks and human verification |
+| Shared rules | `packages/domain/src/index.ts` | Permissions, queue logic, types and formatting |
+| Database | `supabase/migrations/` | Tables, RLS, RPC and activity triggers in migration order |
+| Services | `supabase/functions/` | Notification delivery, cover scanning and challenge tickets |
+| Desktop | `apps/tauri/src-tauri/`, `apps/desktop/` | Rust/Tauri shell and Electron fallback |
+| Tests | `supabase/tests/`, `packages/domain/src/*.test.mjs`, `e2e/` | Embedded PostgreSQL, domain and browser journeys |
+
+## Route map
+
+| URL | Entry | Flow |
+| --- | --- | --- |
+| `/` | `app/index.tsx` | Home, sign-in, discovery and workspace navigation |
+| `/join/:code` | `app/join/[code].tsx` | Resolve invitation and open event or wedding |
+| `/edit/:w/:r` | `app/edit/[w]/[r].tsx` | Edit a procession registration with its receipt |
+| `/display/:code` | `app/display/[code].tsx` | Projector view of the live queue |
+| `/room/:token` | `app/room/[token].tsx` | Resolve room and self check in |
+| `/auth/callback` | `app/auth/callback.tsx` | Complete authentication and recovery |
+| `/captcha` | `app/captcha.tsx` | Browser challenge page |
+| `/privacy`, `/terms`, `/design` | Corresponding files in `app/` | Information and design pages |
+
+Workspace sections are state within `/`, including Overview, Procession, Guests, Rooms, Programme, Team, Checklist, Budget, Pledges, Settings and Activity. Visibility follows role permissions. Join and room links can enter the workspace through dedicated routes.
+
+## Data flows
+
+| Flow | Main RPC or data | Implementation |
+| --- | --- | --- |
+| Create and join | `create_wedding`, `create_event`, `lookup_wedding`, `join_wedding`, `join_public` | Migrations 002, 003, 009 |
+| Register for procession | `available_slots`, `register_slot`, `registration_receipt` | Migrations 002, 008 |
+| Manage workspace | `manage`, `accept_invite` | Migration 003 |
+| Live queue and attendance | `queue_action`, `check_in`, `projector`, `queue_events` | Migrations 002, 004 |
+| Room entry | `register_event_guest`, `room_manage`, `room_staff_check_in`, `room_self_check_in` | Migration 009 |
+| Activity history | `workspace_activity`, `audit`, `track_workspace_record` | Migration 010 and [tracker guide](activity-tracker.md) |
+| Privacy and delivery | `account_export`, `delete_account`, `purge_guest_data`, notification worker | Migrations 003, 005, 006 |
+
+The client uses public keys. SQL permission checks and RLS are the authority. Queue and attendance actions can enter a local outbox and sync when online. Room check-in requires a connection. See [architecture](architecture.md), [permissions](permissions.md) and [privacy](adr/003-privacy.md) for details.
+
+## Verification and status
+
+Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run test:e2e` from the root. Browser tests use a simulated API. See [progress](PROGRESS.md), [plan review](plan-review.md) and [launch checklist](launch.md) for current evidence and outstanding acceptance work.

@@ -29,6 +29,7 @@ import { AuthSheet } from './auth'
 import { clearUserCache, useWorkspace, type SessionUser } from './workspace-data'
 import { ConfirmSheet, CreateSheet, InviteSheet, QR, RegisterSheet, Scanner } from './flows'
 import { Management } from './management'
+import { ActivityTracker } from './ActivityTracker'
 import { enablePush, unregisterPush } from './push'
 import { track } from './telemetry'
 import { useChallenge } from './challenge'
@@ -61,6 +62,7 @@ const navigation: { name: string; icon: IconName; permission?: Permission }[] = 
   { name: 'Budget', icon: 'wallet-outline', permission: 'budget' },
   { name: 'Pledges', icon: 'heart-outline', permission: 'pledges' },
   { name: 'Settings', icon: 'settings-outline', permission: 'wedding' },
+  { name: 'Activity', icon: 'time-outline', permission: 'wedding' },
 ]
 type ModalName =
   | 'auth'
@@ -832,6 +834,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                     {page === 'Rooms' && canAttend && (
                       <RoomsPanel weddingId={b.wedding.id} staff={canAttend} owner={can(roles, 'wedding')} />
                     )}
+                    {page === 'Activity' && can(roles, 'wedding') && <ActivityTracker weddingId={b.wedding.id} />}
                     {page === 'Programme' && !can(roles, 'programme') && (
                       <Card>
                         {b.programme.map((x) => (
@@ -1067,6 +1070,7 @@ function ProfileSheet({
   const [exported, setExported] = useState('')
   const [error, setError] = useState('')
   const [admin, setAdmin] = useState(false)
+  const [showActivity, setShowActivity] = useState(false)
   const [reports, setReports] = useState<any[] | null>(null)
   const [profile, setProfile] = useState<Record<string, any>>({})
   useEffect(() => {
@@ -1156,6 +1160,10 @@ function ProfileSheet({
       )}
       {admin && (
         <>
+          <Button kind="secondary" onPress={() => setShowActivity((v) => !v)}>
+            Platform activity
+          </Button>
+          {showActivity && <ActivityTracker platform />}
           <Button kind="secondary" onPress={() => void loadReports()}>
             Moderation console
           </Button>

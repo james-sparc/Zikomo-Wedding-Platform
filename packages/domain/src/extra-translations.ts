@@ -1,5 +1,16 @@
 import { translations } from './translations'
 const extra: string[][] = [
+  ['Activity', 'Zochitika', 'Shughuli', 'Activité'],
+  ['Platform activity', 'Zochitika za nsanja', 'Shughuli za jukwaa', 'Activité de la plateforme'],
+  ['Platform activity history', 'Mbiri ya zochitika za nsanja', 'Historia ya shughuli za jukwaa', 'Historique de la plateforme'],
+  ['Workspace activity history', 'Mbiri ya zochitika', 'Historia ya shughuli', 'Historique des activités'],
+  ['All activity', 'Zochitika zonse', 'Shughuli zote', 'Toute l’activité'],
+  ['Actions', 'Zochita', 'Vitendo', 'Actions'],
+  ['Record changes', 'Kusintha kwa zolemba', 'Mabadiliko ya rekodi', 'Modifications des données'],
+  ['Search activity', 'Sakani zochitika', 'Tafuta shughuli', 'Rechercher une activité'],
+  ['Load more', 'Onetsani zina', 'Pakia zaidi', 'Charger plus'],
+  ['No activity found', 'Palibe zochitika', 'Hakuna shughuli', 'Aucune activité trouvée'],
+  ['Anonymous or system', 'Wosadziwika kapena makina', 'Asiyejulikana au mfumo', 'Anonyme ou système'],
   ['My weddings & events', 'Maukwati ndi zochitika zanga', 'Harusi na matukio yangu', 'Mes mariages et événements'],
   ['ZIKOMO EVENTS', 'ZOCHITIKA ZA ZIKOMO', 'MATUKIO YA ZIKOMO', 'ÉVÉNEMENTS ZIKOMO'],
   ['Organizer', 'Wokonza', 'Mratibu', 'Organisateur'],

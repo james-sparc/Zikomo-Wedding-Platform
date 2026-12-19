@@ -219,6 +219,36 @@ try {
   assert.equal((await db.query('select room_staff_check_in($1,$2,$3) as r', [event, room.id, anonymous.guest_token])).rows[0].r.already_present, true)
   assert.equal((await db.query('select count(*)::int as n from room_attendance where wedding_id=$1', [event])).rows[0].n, 2)
   assert.equal((await db.query('select count(*)::int as n from guests where wedding_id=$1 and status=$2', [event, 'attended'])).rows[0].n, 2)
+  const records = (await db.query("select * from workspace_activity($1,'record','guests.created')", [event])).rows
+  assert.ok(records.length >= 2)
+  assert.ok(records.every((r) => !JSON.stringify(r.details).includes(anonymous.guest_token)))
+  await db.exec(`select set_config('request.jwt.claim.sub','${guest}',false)`)
+  await assert.rejects(() => db.query('select * from workspace_activity($1)', [event]), /Permission denied/)
+  await db.exec(`select set_config('request.jwt.claim.sub','${owner}',false)`)
+  await db.exec('reset role')
+  await db.query("insert into tasks(wedding_id,title) select $1,'Private task '||n from generate_series(1,55) n", [event])
+  await db.exec('set role authenticated')
+  const first = (await db.query("select id,actor,action,details,source,created_at::text as created_at from workspace_activity($1,'record','tasks.created')", [event])).rows
+  assert.equal(first.length, 50)
+  assert.ok(first.every((r) => !JSON.stringify(r.details).includes('Private task')))
+  const last = first[first.length - 1]
+  const second = (await db.query("select * from workspace_activity($1,'record','tasks.created',$2,$3)", [event, last.created_at, last.id])).rows
+  assert.equal(second.length, 5)
+  assert.equal(new Set([...first, ...second].map((r) => r.id)).size, 55)
+  await assert.rejects(() => db.query("select audit_action($1,'forged')", [event]), /permission denied/i)
+  await assert.rejects(() => db.query('select * from platform_activity()'), /Permission denied/)
+  await db.exec('reset role')
+  await db.query('insert into admins(user_id) values($1)', [guest])
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${guest}',false)`)
+  const platform = (await db.query("select * from platform_activity('record','tasks.created')")).rows
+  assert.equal(platform.length, 50)
+  assert.equal(platform[0].wedding_id, event)
+  assert.equal('actor' in platform[0], false)
+  assert.equal('details' in platform[0], false)
+  await db.exec('reset role')
+  await db.query("update weddings set starts_at=now()-interval '100 days' where id=$1", [event])
+  await db.query('select purge_guest_data()')
+  assert.equal((await db.query('select count(*)::int as n from audit where wedding_id=$1', [event])).rows[0].n, 0)
   }
   console.log('Migrations, permissions, registration, queue and room check-in checks passed.')
 } finally {

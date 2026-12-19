@@ -17,3 +17,5 @@ The remaining launch work requires configured services and platform credentials.
 Web, iOS and Android JavaScript exports were generated successfully. An unsigned Windows installer and unpacked desktop build were produced in `apps/desktop/release`. Native signing and a hosted Supabase integration test remain pending. Local Supabase startup was blocked because Docker and Podman are unavailable in this environment.
 
 The default desktop build now uses Tauri. A Windows NSIS installer was built successfully. General events, room QR codes and staff and self-check-in have database and simulated browser coverage. Native camera and sign-in testing, macOS packaging and hosted migration verification remain open.
+
+The workspace activity page and database record tracking are implemented. See [the tracker guide](activity-tracker.md), [application map](APP_MAP.md) and [implementation tracker](WORK_TRACKER.md) for coverage and acceptance work.
