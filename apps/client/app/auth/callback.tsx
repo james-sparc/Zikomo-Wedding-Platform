@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import * as Linking from 'expo-linking'
@@ -18,7 +19,13 @@ export default function Callback() {
       if (!url) return
       await handleAuthUrl(url)
       if (url.includes('type=recovery')) setRecovery(true)
-      else router.replace('/')
+      else {
+        const next = await AsyncStorage.getItem('zikomo:after-auth')
+        await AsyncStorage.removeItem('zikomo:after-auth')
+        if (next?.startsWith('guest:') && /^[A-Z0-9]{8,32}$/i.test(next.slice(6)))
+          router.replace({ pathname: '/guest', params: { code: next.slice(6) } })
+        else router.replace(next === 'create' ? '/?create=1' : '/')
+      }
     }
     run().catch((e) => setMessage(errorMessage(e)))
   }, [])

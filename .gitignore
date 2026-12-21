@@ -22,3 +22,4 @@ supabase/.branches/
 *.tfstate*
 *.tfvars
 !*.tfvars.example
+/ui-ux-design-system/

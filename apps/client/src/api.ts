@@ -2,11 +2,36 @@ import 'react-native-url-polyfill/auto'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createClient } from '@supabase/supabase-js'
 import type { OutboxAction } from '@zikomo/domain'
+import { Platform } from 'react-native'
+
+const rememberKey = 'zikomo:remember-session'
+export async function setRememberSession(remember: boolean) {
+  if (Platform.OS === 'web') await AsyncStorage.setItem(rememberKey, String(remember))
+}
+const authStorage = {
+  async getItem(key: string) {
+    if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined' && await AsyncStorage.getItem(rememberKey) === 'false') return sessionStorage.getItem(key)
+    return AsyncStorage.getItem(key)
+  },
+  async setItem(key: string, value: string) {
+    if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined' && await AsyncStorage.getItem(rememberKey) === 'false') {
+      sessionStorage.setItem(key, value)
+      await AsyncStorage.removeItem(key)
+    } else {
+      if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key)
+      await AsyncStorage.setItem(key, value)
+    }
+  },
+  async removeItem(key: string) {
+    if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key)
+    await AsyncStorage.removeItem(key)
+  },
+}
 
 export let configured = !!process.env.EXPO_PUBLIC_SUPABASE_URL && !!process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY
 function client(url: string, key: string) {
   return createClient(url, key, {
-    auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   })
 }
 export let db = client(

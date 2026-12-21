@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Platform, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import Svg, { Path, Rect } from 'react-native-svg'
 import QRCode from 'qrcode'
@@ -14,7 +14,7 @@ import {
   type Slot,
   type Wedding,
 } from '@zikomo/domain'
-import { Button, Form, Label, Sheet, Title, palette, s, type Field } from './ui'
+import { Button, Form, Icon, Label, Sheet, Title, palette, s, type Field } from './ui'
 import { db, errorMessage, rpc } from './api'
 import { useChallenge } from './challenge'
 import { isTauri } from './tauri'
@@ -226,6 +226,7 @@ export function RegisterSheet({
   userId,
   existing,
   existingToken,
+  embedded = false,
 }: {
   w: Wedding
   code: string
@@ -234,12 +235,14 @@ export function RegisterSheet({
   userId?: string
   existing?: Registration
   existingToken?: string
+  embedded?: boolean
 }) {
   const challenge = useChallenge()
   const [slots, setSlots] = useState<Slot[]>([])
   const [error, setError] = useState('')
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   const [editing, setEditing] = useState(false)
+  const [entryKind, setEntryKind] = useState<'individual' | 'group'>('individual')
   const [warnedSong, setWarnedSong] = useState('')
   const [loading, setLoading] = useState(true)
   const key = 'zikomo:receipt:' + (userId || 'anonymous') + ':' + w.id
@@ -296,8 +299,7 @@ export function RegisterSheet({
       setError(errorMessage(e))
     }
   }
-  return (
-    <Sheet title={t('Procession')} onClose={onClose}>
+  const content = <>
       <Label>
         {w.names} · {formatDate(w.starts_at, w.timezone)}
       </Label>
@@ -309,7 +311,7 @@ export function RegisterSheet({
           <Label>
             {t('Slot')} · {receipt.values.slotLabel}
           </Label>
-          <Button kind="secondary" onPress={() => setEditing(true)}>
+          <Button kind="secondary" onPress={() => { setEntryKind(receipt.values.kind === 'group' ? 'group' : 'individual'); setEditing(true) }}>
             {t('Edit')}
           </Button>
           <Button kind="danger" onPress={() => void cancel()}>
@@ -336,9 +338,25 @@ export function RegisterSheet({
           )}
         </>
       ) : (
+        <>
+        {embedded && <View style={{ gap: 10 }}>
+          <Text style={s.fieldLabel}>Who’s joining?</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {(['individual', 'group'] as const).map((kind) => <Pressable key={kind} accessibilityRole="button"
+              accessibilityState={{ selected: entryKind === kind }} onPress={() => setEntryKind(kind)}
+              style={{ flex: 1, gap: 5, padding: 12, borderRadius: 9, borderWidth: 1,
+                borderColor: entryKind === kind ? palette.teal : palette.line, backgroundColor: entryKind === kind ? palette.soft : palette.white }}>
+              <Icon name={kind === 'individual' ? 'person-outline' : 'people-outline'} color={palette.teal} />
+              <Text style={s.fieldLabel}>{kind === 'individual' ? 'Just me' : 'We’re a group'}</Text>
+              <Label style={{ fontSize: 12 }}>{kind === 'individual' ? 'Individual guest' : 'Family or friends'}</Label>
+            </Pressable>)}
+          </View>
+        </View>}
         <Form
           key={editing ? 'edit' : 'new'}
-          fields={fields}
+          button={embedded ? 'Reserve my place' : 'Save'}
+          fields={embedded ? fields.filter((f) => f.key !== 'kind' && (f.key !== 'people' || entryKind === 'group')).map((f) =>
+            f.key === 'consent' ? { ...f, type: 'checkbox' as const, label: 'I agree to share my registration details with the event team.' } : f) : fields}
           translate={t}
           initial={
             editing && receipt ? receipt.values : { kind: 'individual', people: '1', slotLabel: labels[0] }
@@ -347,6 +365,7 @@ export function RegisterSheet({
             if (!v.consent) throw new Error('Consent is required')
             const slot = choices[labels.indexOf(v.slotLabel)]?.slot
             if (slot === undefined) throw new Error('Choose an available slot')
+            if (embedded) v = { ...v, kind: entryKind }
             const people = v.kind === 'group' ? Number(v.people) : 1
             if (!Number.isInteger(people) || people < 1 || people > 20)
               throw new Error('People must be between 1 and 20')
@@ -373,6 +392,7 @@ export function RegisterSheet({
             setEditing(false)
           }}
         />
+        </>
       )}
       {!!error && <Text style={s.error}>{error}</Text>}
       {editing && (
@@ -381,8 +401,8 @@ export function RegisterSheet({
         </Button>
       )}
       {challenge.challenge}
-    </Sheet>
-  )
+    </>
+  return embedded ? <View style={{ gap: 14 }}>{content}</View> : <Sheet title={t('Procession')} onClose={onClose}>{content}</Sheet>
 }
 export function ConfirmSheet({
   title,

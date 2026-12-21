@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
+  Platform,
   Text,
   TextInput,
   View,
@@ -180,11 +181,12 @@ export function Sheet({
 export type Field = {
   key: string
   label: string
-  type?: 'text' | 'number' | 'multiline' | 'select' | 'toggle' | 'password' | 'email'
+  type?: 'text' | 'number' | 'multiline' | 'select' | 'toggle' | 'checkbox' | 'password' | 'email'
   options?: string[]
   optionLabels?: Record<string, string>
   required?: boolean
   placeholder?: string
+  action?: { label: string; onPress: () => void }
 }
 export function Form({
   fields,
@@ -204,6 +206,7 @@ export function Form({
   const [values, setValues] = useState<Record<string, any>>(initial)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({})
   const change = (key: string, value: any) => setValues((v) => ({ ...v, [key]: value }))
   async function save() {
     const missing = fields.find(
@@ -227,8 +230,18 @@ export function Form({
     <View style={{ gap: 14 }}>
       {fields.map((f) => (
         <View key={f.key} style={{ gap: 7 }}>
-          <Text style={s.fieldLabel}>{translate(f.label)}</Text>
-          {f.type === 'toggle' ? (
+          {f.type !== 'checkbox' && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={s.fieldLabel}>{translate(f.label)}</Text>
+            {f.action && <Pressable accessibilityRole="button" onPress={f.action.onPress}><Text style={{ color: palette.teal, fontSize: 13 }}>{translate(f.action.label)}</Text></Pressable>}
+          </View>}
+          {f.type === 'checkbox' ? (
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!values[f.key] }}
+              onPress={() => change(f.key, !values[f.key])} style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+              <View style={{ width: 20, height: 20, borderWidth: 1, borderColor: palette.line, borderRadius: 4, backgroundColor: values[f.key] ? palette.teal : palette.white, alignItems: 'center', justifyContent: 'center' }}>
+                {!!values[f.key] && <Icon name="checkmark" color="white" size={15} />}
+              </View><Text style={s.label}>{translate(f.label)}</Text>
+            </Pressable>
+          ) : f.type === 'toggle' ? (
             <Switch
               accessibilityLabel={translate(f.label)}
               value={!!values[f.key]}
@@ -249,6 +262,17 @@ export function Form({
                 </Pressable>
               ))}
             </View>
+          ) : f.type === 'password' ? (
+            <View style={{ position: 'relative' }}>
+              <TextInput accessibilityLabel={translate(f.label)} value={String(values[f.key] ?? '')}
+                onChangeText={(v) => change(f.key, v)} placeholder={f.placeholder} secureTextEntry={!visiblePasswords[f.key]}
+                autoCapitalize="none" style={[s.input, { paddingRight: 48 }]} />
+              <Pressable accessibilityRole="button" accessibilityLabel={visiblePasswords[f.key] ? 'Hide password' : 'Show password'}
+                onPress={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
+                style={{ position: 'absolute', right: 0, top: 0, bottom: 0, paddingHorizontal: 14, justifyContent: 'center' }}>
+                <Icon name={visiblePasswords[f.key] ? 'eye-off-outline' : 'eye-outline'} color={palette.muted} />
+              </Pressable>
+            </View>
           ) : (
             <TextInput
               accessibilityLabel={translate(f.label)}
@@ -256,7 +280,6 @@ export function Form({
               onChangeText={(v) => change(f.key, v)}
               placeholder={f.placeholder}
               placeholderTextColor="#788889"
-              secureTextEntry={f.type === 'password'}
               autoCapitalize={f.type === 'email' ? 'none' : 'sentences'}
               keyboardType={
                 f.type === 'number' ? 'decimal-pad' : f.type === 'email' ? 'email-address' : 'default'
@@ -279,7 +302,7 @@ export function Form({
 const makeStyles = () =>
   StyleSheet.create({
     label: { fontFamily: 'Figtree_400Regular', color: palette.muted, fontSize: 15, lineHeight: 22 },
-    title: { fontFamily: 'Fraunces_600SemiBold', fontSize: 25, color: palette.ink },
+    title: { fontFamily: Platform.select({ web: 'Georgia', default: 'Fraunces_600SemiBold' }), fontSize: 25, color: palette.ink },
     button: {
       minHeight: 46,
       borderRadius: 8,

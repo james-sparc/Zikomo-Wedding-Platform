@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router'
-import { Workspace } from '../../src/Workspace'
+import { GuestExperience } from '../../src/GuestExperience'
 export default function Join() {
   const { code } = useLocalSearchParams<{ code: string }>()
-  return <Workspace initialCode={code} />
+  return <GuestExperience code={code} />
 }

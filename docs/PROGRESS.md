@@ -21,3 +21,5 @@ The default desktop build now uses Tauri. A Windows NSIS installer was built suc
 The workspace activity page and database record tracking are implemented. See [the tracker guide](activity-tracker.md), [application map](APP_MAP.md) and [implementation tracker](WORK_TRACKER.md) for coverage and acceptance work.
 
 The supplied design reference is adapted to the universal interface. Event creation now records a validated category, including conferences, meetings, workshops and weddings. See the [design guide](design/README.md).
+
+Dedicated landing, login, registration, dashboard and report screens now follow the supplied reference. Event and platform report RPCs and CSV export are implemented. Browser and embedded PostgreSQL checks cover the new flows. Apply migration 012 to hosted environments.

@@ -227,11 +227,20 @@ try {
   assert.equal((await db.query('select room_staff_check_in($1,$2,$3) as r', [event, room.id, anonymous.guest_token])).rows[0].r.already_present, true)
   assert.equal((await db.query('select count(*)::int as n from room_attendance where wedding_id=$1', [event])).rows[0].n, 2)
   assert.equal((await db.query('select count(*)::int as n from guests where wedding_id=$1 and status=$2', [event, 'attended'])).rows[0].n, 2)
+  const report = (await db.query('select workspace_report($1,7) as r', [event])).rows[0].r
+  assert.equal(report.summary.guests, 2)
+  assert.equal(report.summary.arrivals, 2)
+  assert.equal(report.summary.rooms, 1)
+  assert.ok(report.series.some((r) => r.primary === 2 && r.secondary === 2))
+  await assert.rejects(() => db.query('select workspace_report($1,8)', [event]), /Invalid report period/)
+  await assert.rejects(() => db.query('select platform_report(7)'), /Permission denied/)
+  await assert.rejects(() => db.query('select report_data($1,7,false)', [event]), /permission denied/i)
   const records = (await db.query("select * from workspace_activity($1,'record','guests.created')", [event])).rows
   assert.ok(records.length >= 2)
   assert.ok(records.every((r) => !JSON.stringify(r.details).includes(anonymous.guest_token)))
   await db.exec(`select set_config('request.jwt.claim.sub','${guest}',false)`)
   await assert.rejects(() => db.query('select * from workspace_activity($1)', [event]), /Permission denied/)
+  await assert.rejects(() => db.query('select workspace_report($1,7)', [event]), /Permission denied/)
   await db.exec(`select set_config('request.jwt.claim.sub','${owner}',false)`)
   await db.exec('reset role')
   await db.query("insert into tasks(wedding_id,title) select $1,'Private task '||n from generate_series(1,55) n", [event])
@@ -248,6 +257,8 @@ try {
   await db.exec('reset role')
   await db.query('insert into admins(user_id) values($1)', [guest])
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${guest}',false)`)
+  const platformReport = (await db.query('select platform_report(0) as r')).rows[0].r
+  assert.ok(platformReport.summary.events >= 3)
   const platform = (await db.query("select * from platform_activity('record','tasks.created')")).rows
   assert.equal(platform.length, 50)
   assert.equal(platform[0].wedding_id, event)

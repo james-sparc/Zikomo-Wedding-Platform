@@ -1,9 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ImageBackground,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -31,8 +29,10 @@ import { clearUserCache, useWorkspace, type SessionUser } from './workspace-data
 import { ConfirmSheet, CreateSheet, InviteSheet, QR, RegisterSheet, Scanner } from './flows'
 import { Management } from './management'
 import { ActivityTracker } from './ActivityTracker'
-import { DesignArtwork } from './DesignArtwork'
 import { PublicLanding } from './PublicLanding'
+import { Brand } from './DesignComponents'
+import { ReportsPanel } from './ReportsPanel'
+import { DashboardHero, DashboardStats, OverviewPanels } from './DashboardCards'
 import { enablePush, unregisterPush } from './push'
 import { track } from './telemetry'
 import { useChallenge } from './challenge'
@@ -64,6 +64,7 @@ const navigation: { name: string; icon: IconName; permission?: Permission }[] = 
   { name: 'Checklist', icon: 'checkbox-outline', permission: 'checklist' },
   { name: 'Budget', icon: 'wallet-outline', permission: 'budget' },
   { name: 'Pledges', icon: 'heart-outline', permission: 'pledges' },
+  { name: 'Reports', icon: 'bar-chart-outline', permission: 'wedding' },
   { name: 'Settings', icon: 'settings-outline', permission: 'wedding' },
   { name: 'Activity', icon: 'time-outline', permission: 'wedding' },
 ]
@@ -86,7 +87,9 @@ type ModalName =
   | 'guestqr'
   | 'navigation'
   | null
-export function Workspace({ initialCode }: { initialCode?: string }) {
+export function Workspace({ initialCode, initialWorkspaceId, initialPage, startCreate, platformReports = false }: {
+  initialCode?: string; initialWorkspaceId?: string; initialPage?: string; startCreate?: boolean; platformReports?: boolean
+}) {
   const router = useRouter()
   const query = useQueryClient()
   const { width } = useWindowDimensions()
@@ -98,11 +101,12 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
   const [ready, setReady] = useState(false)
   const [, setConnectionVersion] = useState(0)
   const [language, setLanguage] = useState('en')
-  const [wid, setWid] = useState<string | null>(null)
+  const [wid, setWid] = useState<string | null>(initialWorkspaceId || null)
   const [code, setCode] = useState('')
-  const [page, setPage] = useState('My weddings')
+  const [page, setPage] = useState(platformReports ? 'Platform reports' : initialPage || 'My weddings')
   const [modal, setModal] = useState<ModalName>(null)
   const [pendingCreate, setPendingCreate] = useState(false)
+  const handledCreate = useRef(false)
   const [selectedRoomToken, setSelectedRoomToken] = useState('')
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
@@ -116,6 +120,13 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
   const ws = useWorkspace(user, wid, code)
   const challenge = useChallenge()
   const b = ws.data
+  useEffect(() => {
+    if (startCreate && user && ready && !handledCreate.current) {
+      handledCreate.current = true
+      setModal('createevent')
+      router.setParams({ create: undefined })
+    }
+  }, [startCreate, user?.id, ready])
   useEffect(() => {
     AsyncStorage.getItem('zikomo:language').then((v) => {
       if (v) setLanguage(v)
@@ -330,19 +341,16 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
   return (
     <LanguageContext.Provider value={t}>
       <View style={styles.root}>
-        {!user && !wid && page === 'My weddings' && ready && configured ? (
-          <PublicLanding onCreate={() => { setPendingCreate(true); setModal('auth') }} onSignIn={() => setModal('auth')}
-            onJoin={() => setModal('join')} onScan={() => setModal('scan')} onDiscover={() => visit('Discover')} />
+        {!user && !wid && page === 'My weddings' && ready ? (
+          <PublicLanding onCreate={() => router.push('/register?next=create')} onSignIn={() => router.push('/login')}
+            onExplore={() => router.push('/dashboard?preview=1')} onGuest={() => router.push('/guest')}
+            onJoin={() => setModal('join')} onScan={() => setModal('scan')} onDiscover={() => visit('Discover')}
+            onConnect={!configured ? () => visit('Connect') : undefined} />
         ) : <>
         {wide && (
           <View style={styles.sidebar}>
             <Pressable accessibilityRole="button" onPress={home} style={styles.brand}>
-              <View style={styles.mark}>
-                <Icon name="calendar-outline" color="white" />
-              </View>
-              <Text style={styles.brandText}>
-                Zikomo<Text style={{ color: p.gold }}>.</Text>
-              </Text>
+              <Brand />
             </Pressable>
             {wid && b && <Pressable accessibilityRole="button" onPress={home} style={styles.switcher}>
               <View style={styles.switcherIcon}><Icon name="calendar-outline" color={p.teal} /></View>
@@ -373,8 +381,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
           <View style={styles.top}>
             {!wide && (
               <Pressable onPress={home} style={styles.mobileBrand}>
-                <Icon name="calendar-outline" color={p.teal} />
-                <Text style={styles.mobileBrandText}>Zikomo.</Text>
+                <Brand />
               </Pressable>
             )}
             {wide && (
@@ -417,6 +424,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                   submit={async (v) => {
                     await configureConnection(v.url, v.key)
                     setConnectionVersion((n) => n + 1)
+                    home()
                   }}
                 />
               </Card>
@@ -446,7 +454,21 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                 ))}
               </Card>
             )}
-            {!wid ? (
+            {platformReports && page === 'Platform reports' ? (
+              <>
+                <View style={styles.heading}><Label style={styles.kicker}>PLATFORM</Label><Title>Platform reports</Title><Label>Activity across all events.</Label></View>
+                {user ? <ReportsPanel platform /> : <Card><Label>Sign in with a platform administrator account to view reports.</Label><Button onPress={() => router.push('/login')}>Sign in</Button></Card>}
+              </>
+            ) : !configured && page === 'Connect' ? null : !wid && page === 'Reports' ? (
+              <>
+                <View style={styles.heading}><Label style={styles.kicker}>REPORTS</Label><Title>Event reports</Title><Label>Select an event to view its report.</Label></View>
+                {!user ? <Button onPress={() => router.push('/login')}>Sign in</Button> :
+                  homeQuery.data?.weddings.map((w) => <WeddingCard key={w.id} w={w} roles={[]} onPress={() => { setWid(w.id); setPage('Reports') }} />)}
+                {homeQuery.isLoading && user && <Busy />}
+                {homeQuery.error && <Text style={s.error}>{errorMessage(homeQuery.error)}</Text>}
+                {user && homeQuery.data?.weddings.length === 0 && <Empty text="No events yet" />}
+              </>
+            ) : !wid ? (
               <>
                 <View style={styles.heading}>
                   <Label style={styles.kicker}>ZIKOMO EVENTS</Label>
@@ -542,73 +564,36 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                   <>
                     <View style={styles.heading}>
                       <Label style={styles.kicker}>
-                        {b.wedding.country} · {b.wedding.region}
+                        {page === 'Overview' ? formatDate(b.wedding.starts_at, b.wedding.timezone, language) : b.wedding.country} · {b.wedding.region}
                       </Label>
-                      <Title>{t(page)}</Title>
-                      <Label>
-                        {b.wedding.names} · {formatDate(b.wedding.starts_at, b.wedding.timezone, language)}
-                      </Label>
+                      <Title>{page === 'Overview' ? 'Your day, beautifully in sync.' : page === 'Reports' ? 'Event reports' : t(page)}</Title>
+                      <Label>{page === 'Overview' ? 'A little overview of everything happening today.' : b.wedding.names}</Label>
                     </View>
                     {page === 'Overview' && (
                       <>
-                        <View style={styles.hero}>
-                          <View style={StyleSheet.absoluteFill}>
-                            {b.wedding.cover_url ? <ImageBackground
-                              source={{ uri: db.storage.from('wedding-covers').getPublicUrl(b.wedding.cover_url).data.publicUrl }}
-                              resizeMode="cover" style={{ flex: 1 }} /> : <DesignArtwork compact />}
-                          </View>
-                          <View style={[styles.heroShade, b.wedding.cover_url && { backgroundColor: 'rgba(25,45,33,.58)' }]} />
-                          <View style={styles.heroContent}>
-                            <Label style={{ color: '#e4d3b1', letterSpacing: 1.5 }}>{eventTypeLabel(b.wedding).toUpperCase()}</Label>
-                            <Text style={styles.heroTitle}>{b.wedding.names}</Text>
-                            <Text style={styles.heroText}>
-                              {b.wedding.venue} ·{' '}
-                              {formatTime(b.wedding.starts_at, b.wedding.timezone, language)}
-                            </Text>
-                          </View>
-                        </View>
-                        <View style={styles.stats}>
-                          <Metric icon="calendar-outline" label={t('Programme')} value={b.programme.length} />
-                          {canAttend && (
-                            <Metric icon="people-outline" tone="gold"
-                              label={t('Check in')}
-                              value={b.attendance.filter((a) => a.checked_at).length}
-                            />
-                          )}
-                          {canQueue && b.wedding.kind !== 'event' && <Metric icon="gift-outline" tone="rose" label={t('Procession')} value={queue.length} />}
-                        </View>
-                        <View style={{ flexDirection: width >= 1100 && canAttend ? 'row' : 'column', gap: 14 }}>
-                        <Card style={{ flex: 1.5 }}>
+                        <DashboardHero title={b.wedding.names} subtitle={eventTypeLabel(b.wedding) + ' workspace'}
+                          dateBadge={eventDateBadge(b.wedding.starts_at, b.wedding.timezone)}
+                          meta={b.wedding.venue + '  ·  ' + formatTime(b.wedding.starts_at, b.wedding.timezone, language)}
+                          photo={b.wedding.kind !== 'event'} cover={b.wedding.cover_url ? db.storage.from('wedding-covers').getPublicUrl(b.wedding.cover_url).data.publicUrl : undefined} />
+                        <DashboardStats stats={[
+                          ...(canAttend ? [{ label: 'Guests checked in', value: b.attendance.filter((a) => a.checked_at).length, total: b.guests.length, note: 'Attendance', icon: 'people-outline' as IconName, tone: 'green' as const }] : []),
+                          ...(canQueue && b.wedding.kind !== 'event' ? [{ label: 'Procession registrations', value: b.registrations.length, total: b.wedding.max_slots, note: 'Registration', icon: 'gift-outline' as IconName, tone: 'rose' as const }] : []),
+                          { label: 'On the programme', value: b.programme.length, note: 'Scheduled', icon: 'calendar-outline', tone: 'gold' },
+                        ]} />
+                        {(canQueue || canAttend) && <OverviewPanels queue={canQueue && b.wedding.kind !== 'event' ? queue : undefined}
+                          guests={canAttend ? b.guests : undefined} checked={b.attendance.filter((a) => a.checked_at).length}
+                          total={b.guests.length} paused={b.wedding.paused} onQueue={() => visit('Procession')} onGuests={() => visit('Guests')}
+                          onSkip={canQueue && current ? () => setConfirmation({ action: 'skip', id: current.id }) : undefined}
+                          onDone={canQueue && current ? () => setConfirmation({ action: 'done', id: current.id }) : undefined}
+                          onPause={canQueue ? () => void queueAction('pause') : undefined}
+                          onApprove={canQueue ? (id) => void queueAction('approve', { id }) : undefined} />}
+                        <Card>
                           <Title>{t('Programme')}</Title>
-                          {b.programme.length ? (
-                            b.programme
-                              .sort((a, c) => a.position - c.position)
-                              .map((x) => (
-                                <View key={x.id} style={styles.line}>
-                                  <Label>{formatTime(x.starts_at, b.wedding.timezone, language)}</Label>
-                                  <Text style={s.fieldLabel}>{x.title}</Text>
-                                </View>
-                              ))
-                          ) : (
-                            <Empty text={t('No items yet')} />
-                          )}
-                        </Card>
-                        {canAttend && <Card style={{ flex: 1 }}>
-                          <Title>Guest arrivals</Title>
-                          <Label>{b.attendance.filter((a) => a.checked_at).length} {t('Check in')}</Label>
-                          {b.guests.slice(0, 4).map((g) => <View key={g.id} style={styles.line}>
-                            <View style={styles.initialAvatar}><Text style={styles.avatarText}>{g.name.slice(0, 2).toUpperCase()}</Text></View>
-                            <View style={{ flex: 1, gap: 2 }}><Text style={s.fieldLabel}>{g.name}</Text><Label>{g.status}</Label></View>
+                          {b.programme.slice().sort((a, c) => a.position - c.position).map((x) => <View key={x.id} style={styles.line}>
+                            <Label>{formatTime(x.starts_at, b.wedding.timezone, language)}</Label><Text style={s.fieldLabel}>{x.title}</Text>
                           </View>)}
-                          {!b.guests.length && <Empty text="No items yet" />}
-                          <Button kind="plain" onPress={() => visit('Guests')}>View guest list</Button>
-                        </Card>}
-                        </View>
-                        {canQueue && b.wedding.kind !== 'event' && (
-                          <Button icon="gift-outline" onPress={() => visit('Procession')}>
-                            {t('Procession')}
-                          </Button>
-                        )}
+                          {!b.programme.length && <Empty text={t('No items yet')} />}
+                        </Card>
                         {!b.member && (
                           <Card>
                             <Label>
@@ -672,6 +657,8 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                         )}
                       </>
                     )}
+                    {page === 'Reports' && can(roles, 'wedding') && <ReportsPanel weddingId={wid} />}
+                    {page === 'Reports' && !can(roles, 'wedding') && <Label>Report access requires event administrator permission.</Label>}
                     {page === 'Procession' && canQueue && (
                       <>
                         <Card style={{ backgroundColor: p.deep, borderColor: p.deep }}>
@@ -1050,6 +1037,15 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
     </LanguageContext.Provider>
   )
 }
+function eventDateBadge(starts: string, timezone: string) {
+  const date = new Date(starts)
+  if (!Number.isFinite(date.getTime())) return undefined
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, month: 'short', day: '2-digit', year: 'numeric' }).formatToParts(date)
+    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+    return { month: part('month').toUpperCase(), day: part('day'), year: part('year') }
+  } catch { return undefined }
+}
 function eventTypeLabel(w: Wedding) {
   const value = w.event_type ?? (w.kind === 'event' ? 'other' : 'wedding')
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -1078,17 +1074,6 @@ function WeddingCard({ w, roles, onPress }: { w: Wedding; roles: string[]; onPre
         </View>
       </Card>
     </Pressable>
-  )
-}
-function Metric({ label, value, icon, tone = 'green' }: { label: string; value: number; icon: IconName; tone?: 'green' | 'gold' | 'rose' }) {
-  const color = tone === 'gold' ? '#8b754b' : tone === 'rose' ? '#9d6b57' : p.teal
-  const backgroundColor = tone === 'gold' ? '#f4eddb' : tone === 'rose' ? '#f6e8e1' : p.soft
-  return (
-    <Card style={styles.metric}>
-      <View style={{ alignSelf: 'flex-start', backgroundColor, borderRadius: 8, padding: 8 }}><Icon name={icon} color={color} /></View>
-      <Text style={styles.metricValue}>{value}</Text>
-      <Label>{label}</Label>
-    </Card>
   )
 }
 function ProfileSheet({
@@ -1203,6 +1188,7 @@ function ProfileSheet({
       )}
       {admin && (
         <>
+          <Button kind="secondary" onPress={() => { onClose(); router.push('/admin/reports') }}>Platform reports</Button>
           <Button kind="secondary" onPress={() => setShowActivity((v) => !v)}>
             Platform activity
           </Button>

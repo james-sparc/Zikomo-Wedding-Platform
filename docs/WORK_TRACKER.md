@@ -26,3 +26,5 @@ This is the quick status view for development. **Implemented** means source exis
 4. Complete security, accessibility and translation reviews, sign installers and prepare store releases.
 
 See [plan review](plan-review.md), [test plan](test-plan.md) and [launch checklist](launch.md) for detailed acceptance work.
+
+Reference screen update — verified locally with desktop and mobile captures, simulated browser journeys and embedded PostgreSQL report permission checks. Hosted migration 012 and native device verification remain open.

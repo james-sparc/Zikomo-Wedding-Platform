@@ -56,8 +56,8 @@ export function CreateEventSheet({ onClose, onCreated }: { onClose: () => void; 
   )
 }
 export function EventRegistrationSheet({
-  event, code, onClose,
-}: { event: Wedding; code: string; onClose: () => void }) {
+  event, code, onClose, embedded = false,
+}: { event: Wedding; code: string; onClose: () => void; embedded?: boolean }) {
   const [receipt, setReceipt] = useState<{ guest_token: string; name: string } | null>(null)
   const challenge = useChallenge()
   useEffect(() => {
@@ -65,8 +65,7 @@ export function EventRegistrationSheet({
       if (token) setReceipt({ guest_token: token, name: 'Registered attendee' })
     })
   }, [event.id])
-  return (
-    <Sheet title="Register for event" onClose={onClose}>
+  const content = <>
       <Title>{event.names}</Title>
       {receipt ? (
         <>
@@ -92,8 +91,8 @@ export function EventRegistrationSheet({
           {challenge.challenge}
         </>
       )}
-    </Sheet>
-  )
+    </>
+  return embedded ? <View style={{ gap: 14 }}>{content}</View> : <Sheet title="Register for event" onClose={onClose}>{content}</Sheet>
 }
 export function RoomsPanel({ weddingId, staff, owner }: { weddingId: string; staff: boolean; owner: boolean }) {
   const [rooms, setRooms] = useState<Room[]>([])

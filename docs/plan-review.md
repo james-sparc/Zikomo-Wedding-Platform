@@ -27,3 +27,5 @@ The first dependency audit found eight high-severity findings. Electron was upgr
 5. Add consent-based couple analytics and evaluate paid plans behind feature flags.
 
 These items remain planned. Real gift processing and vendor advertising remain out of scope.
+
+The reference screens and scoped reporting are implemented and verified locally. Hosted migration 012 and native visual acceptance remain open.

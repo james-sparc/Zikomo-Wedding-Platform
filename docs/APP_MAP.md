@@ -10,7 +10,8 @@ Zikomo is a universal Expo/React Native app for weddings and general events. Tau
 | Workspace | `apps/client/src/Workspace.tsx` | Navigation, overview, live procession, attendance and dialogs |
 | Management | `apps/client/src/management.tsx` | Guests, programme, team, checklist, budget, pledges and settings |
 | Events | `apps/client/src/EventFeatures.tsx` | Event creation, registration, room QR and self/staff entry |
-| Design | `apps/client/src/ui.tsx`, `PublicLanding.tsx`, `DesignArtwork.tsx` | Shared theme, controls, landing and event artwork |
+| Design | `apps/client/src/ui.tsx`, `DesignComponents.tsx`, `PublicLanding.tsx`, `DashboardCards.tsx` | Shared theme, photography, controls and dashboard cards |
+| Reports | `apps/client/src/ReportsPanel.tsx`, `DashboardPreview.tsx` | Scoped reports, CSV export and clearly labelled sample workspace |
 | Activity | `apps/client/src/ActivityTracker.tsx` | Owner activity history, filtering and pagination |
 | Forms and scanning | `apps/client/src/flows.tsx`, `WebScanner.web.tsx` | Registration, QR, camera and code entry |
 | Data access | `apps/client/src/api.ts`, `workspace-data.ts` | Supabase RPC, queries, local cache, outbox and realtime |
@@ -26,7 +27,12 @@ Zikomo is a universal Expo/React Native app for weddings and general events. Tau
 | URL | Entry | Flow |
 | --- | --- | --- |
 | `/` | `app/index.tsx` | Home, sign-in, discovery and workspace navigation |
-| `/join/:code` | `app/join/[code].tsx` | Resolve invitation and open event or wedding |
+| `/login`, `/register` | `app/login.tsx`, `app/register.tsx` | Split-screen account access and creation |
+| `/dashboard` | `app/dashboard.tsx` | Workspace home; `?preview=1` opens the sample dashboard |
+| `/reports` | `app/reports.tsx` | Select an event, or use `?event=ID` for its report; `?preview=1` shows sample reports |
+| `/admin/reports` | `app/admin/reports.tsx` | Platform administrator reports |
+| `/guest` | `app/guest.tsx` | Find an invitation and register with the event programme |
+| `/join/:code` | `app/join/[code].tsx` | Resolve invitation and open the guest registration screen |
 | `/edit/:w/:r` | `app/edit/[w]/[r].tsx` | Edit a procession registration with its receipt |
 | `/display/:code` | `app/display/[code].tsx` | Projector view of the live queue |
 | `/room/:token` | `app/room/[token].tsx` | Resolve room and self check in |
@@ -34,7 +40,7 @@ Zikomo is a universal Expo/React Native app for weddings and general events. Tau
 | `/captcha` | `app/captcha.tsx` | Browser challenge page |
 | `/privacy`, `/terms`, `/design` | Corresponding files in `app/` | Information and design pages |
 
-Workspace sections are state within `/`, including Overview, Procession, Guests, Rooms, Programme, Team, Checklist, Budget, Pledges, Settings and Activity. Visibility follows role permissions. Join and room links can enter the workspace through dedicated routes.
+Workspace sections are state within `/`, including Overview, Procession, Guests, Rooms, Programme, Team, Checklist, Budget, Pledges, Reports, Settings and Activity. Visibility follows role permissions. Join and room links can enter the workspace through dedicated routes.
 
 ## Data flows
 
@@ -46,6 +52,7 @@ Workspace sections are state within `/`, including Overview, Procession, Guests,
 | Manage workspace | `manage`, `accept_invite` | Migration 003 |
 | Live queue and attendance | `queue_action`, `check_in`, `projector`, `queue_events` | Migrations 002, 004 |
 | Room entry | `register_event_guest`, `room_manage`, `room_staff_check_in`, `room_self_check_in` | Migration 009 |
+| Reports | `workspace_report`, `platform_report`, `workspace_activity`, `platform_activity` | Migration 012; event owner and platform admin permissions |
 | Activity history | `workspace_activity`, `audit`, `track_workspace_record` | Migration 010 and [tracker guide](activity-tracker.md) |
 | Privacy and delivery | `account_export`, `delete_account`, `purge_guest_data`, notification worker | Migrations 003, 005, 006 |
 
