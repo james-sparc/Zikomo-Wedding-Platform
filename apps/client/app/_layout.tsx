@@ -12,6 +12,7 @@ import { ActivityIndicator, Platform, View } from 'react-native'
 import { loadConnection } from '../src/api'
 import { isTauri, listenForTauriLinks } from '../src/tauri'
 import { palette } from '../src/ui'
+import { ThemeProvider } from '../src/Theme'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000 } } })
 export default function Layout() {
@@ -52,8 +53,7 @@ export default function Layout() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={client}>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false }} />
+        <ThemeProvider><StatusBar style="auto" /><Stack screenOptions={{ headerShown: false }} /></ThemeProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   )

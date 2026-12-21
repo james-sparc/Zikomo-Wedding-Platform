@@ -13,7 +13,7 @@ import {
   type Registration,
   type Role,
   type Wedding,
-} from '@zikomo/domain'
+} from '@gather/domain'
 import { db, errorMessage, getOutbox, registrationColumns, rows, rpc, saveOutbox, sendAction } from './api'
 
 export type SessionUser = { id: string; email?: string; phone?: string }
@@ -22,6 +22,7 @@ export type Bundle = {
   programme: Programme[]
   member: boolean
   roles: Role[]
+  myTasks: any[]
   registrations: Registration[]
   guests: Guest[]
   attendance: any[]
@@ -153,6 +154,7 @@ export function useWorkspace(user: SessionUser | null, wid: string | null, code:
         )
         const memberships = userId ? await rows<any>('memberships', ['user_id', userId]) : []
         const roles = memberships.filter((m) => m.wedding_id === wid).map((m) => m.role as Role)
+        if (userId && (await rpc<boolean>('is_admin')) === true) roles.push('site_admin')
         if (userId && view.wedding.owner_id === userId && !roles.includes('couple')) roles.push('couple')
         const filter: ['wedding_id', string] = ['wedding_id', wid!]
         const read = <T>(permission: Parameters<typeof can>[1], table: string, cols = '*'): Promise<T[]> =>
@@ -187,6 +189,7 @@ export function useWorkspace(user: SessionUser | null, wid: string | null, code:
         return {
           ...view,
           roles,
+          myTasks: userId ? await rows<any>('tasks', ['assigned_to', userId]).then((a) => a.filter((x) => x.wedding_id === wid)) : [],
           registrations,
           guests,
           attendance,

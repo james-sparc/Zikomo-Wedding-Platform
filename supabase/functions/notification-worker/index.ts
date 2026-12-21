@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               from: env('NOTIFICATION_FROM'),
               to: [job.email],
-              subject: 'Zikomo',
+              subject: 'Gather',
               text,
             }),
           })
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
               'Content-Type': 'application/json',
               ...(env('EXPO_ACCESS_TOKEN') ? { Authorization: 'Bearer ' + env('EXPO_ACCESS_TOKEN') } : {}),
             },
-            body: JSON.stringify(job.tokens.map((to: string) => ({ to, title: 'Zikomo', body: text }))),
+            body: JSON.stringify(job.tokens.map((to: string) => ({ to, title: 'Gather', body: text }))),
           })
           const result = await response.json()
           if (result.data?.some((x: any) => x.status === 'error'))
@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               from: env('NOTIFICATION_FROM'),
               to: [invite.contact],
-              subject: 'Zikomo',
+              subject: 'Gather',
               text: body,
             }),
           })

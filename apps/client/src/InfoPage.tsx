@@ -15,7 +15,7 @@ export function InfoPage({ kind }: { kind: 'privacy' | 'terms' }) {
         {privacy ? (
           <>
             <Label>
-              Zikomo uses account details, event settings, guest records and programme details to run your
+              Gather uses account details, event settings, guest records and programme details to run your
               event workspace. Organizers can see information needed for their assigned roles.
             </Label>
             <Label>
@@ -38,7 +38,7 @@ export function InfoPage({ kind }: { kind: 'privacy' | 'terms' }) {
         ) : (
           <>
             <Label>
-              Use Zikomo respectfully and provide accurate information when creating an event or registering
+              Use Gather respectfully and provide accurate information when creating an event or registering
               as a guest.
             </Label>
             <Label>

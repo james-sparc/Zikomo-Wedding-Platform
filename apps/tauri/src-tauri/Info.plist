@@ -2,5 +2,5 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>NSCameraUsageDescription</key>
-  <string>Zikomo uses the camera to scan attendee and room QR codes.</string>
+  <string>Gather uses the camera to scan attendee and room QR codes.</string>
 </dict></plist>

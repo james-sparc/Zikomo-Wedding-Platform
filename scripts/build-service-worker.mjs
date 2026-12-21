@@ -26,3 +26,4 @@ self.addEventListener('fetch', event => {
 });
 `
 await writeFile(path.join(root,'sw.js'),worker)
+await writeFile(path.join(root,'healthz.json'), JSON.stringify({ status: 'ok', service: 'gather' }))

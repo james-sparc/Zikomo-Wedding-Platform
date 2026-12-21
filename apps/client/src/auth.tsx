@@ -7,6 +7,7 @@ import { db, errorMessage, setRememberSession } from './api'
 import { Button, Form, Icon, Label, Sheet, palette as p, s, type Field } from './ui'
 import { Captcha } from './Captcha'
 import { isTauri, openTauriAuth } from './tauri'
+import { ThemeToggle, useTheme } from './Theme'
 import { Brand, PhotoBackground, serif } from './DesignComponents'
 import { useRouter } from 'expo-router'
 
@@ -30,6 +31,7 @@ export async function handleAuthUrl(url: string) {
 }
 type AuthMode = 'Sign in' | 'Sign up' | 'Phone' | 'Reset password' | 'Verify code'
 export function AuthScreen({ register = false, next = '', code = '' }: { register?: boolean; next?: string; code?: string }) {
+  useTheme()
   const router = useRouter()
   const wide = useWindowDimensions().width >= 800
   const validCode = /^[A-Z0-9]{8,32}$/i.test(code) ? code : ''
@@ -49,9 +51,9 @@ export function AuthScreen({ register = false, next = '', code = '' }: { registe
     </PhotoBackground>}
     <ScrollView style={{ flex: 1, minWidth: 0, backgroundColor: p.white }} contentContainerStyle={{ flexGrow: 1, padding: wide ? 48 : 22, gap: 20 }} keyboardShouldPersistTaps="handled">
       {!wide && <Brand />}
-      <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
         <Icon name="arrow-back" size={17} color={p.muted} /><Label>Back to home</Label>
-      </Pressable>
+      </Pressable><ThemeToggle /></View>
       <View style={{ flex: 1, justifyContent: 'center', alignSelf: 'center', width: '100%', maxWidth: 420, paddingVertical: 24 }}>
         <AuthContent initialMode={register ? 'Sign up' : 'Sign in'} standalone next={next} returnCode={validCode} onClose={done} t={(s) => s}
           onSwitch={(mode) => router.replace({ pathname: mode === 'Sign up' ? '/register' : '/login', params: next ? { next, ...(validCode ? { code: validCode } : {}) } : {} })} />
@@ -76,7 +78,7 @@ function AuthContent({ onClose, t, initialMode = 'Sign in', standalone = false, 
   const [captchaToken, setCaptchaToken] = useState('')
   const needsCaptcha = !!process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY
   const redirect =
-    isTauri() ? 'zikomo://auth/callback' :
+    isTauri() ? 'gather://auth/callback' :
       Platform.OS === 'web' ? window.location.origin + '/auth/callback' : Linking.createURL('auth/callback')
   const fields: Field[] =
     mode === 'Verify code'

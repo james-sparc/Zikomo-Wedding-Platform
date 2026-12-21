@@ -13,7 +13,7 @@ import {
   type Registration,
   type Slot,
   type Wedding,
-} from '@zikomo/domain'
+} from '@gather/domain'
 import { Button, Form, Icon, Label, Sheet, Title, palette, s, type Field } from './ui'
 import { db, errorMessage, rpc } from './api'
 import { useChallenge } from './challenge'
@@ -73,9 +73,8 @@ export function InviteSheet({ w, onClose }: { w: Wedding; onClose: () => void })
       .catch((e) => setError(errorMessage(e)))
   }, [w.id])
   const link =
-    isTauri() && !process.env.EXPO_PUBLIC_WEB_URL ? 'zikomo://join/' + code :
-      (process.env.EXPO_PUBLIC_WEB_URL ||
-        (Platform.OS === 'web' ? window.location.origin : 'https://zikomo.example')) + '/join/' + code
+    !process.env.EXPO_PUBLIC_WEB_URL && (isTauri() || Platform.OS !== 'web') ? 'gather://join/' + code :
+      (process.env.EXPO_PUBLIC_WEB_URL || window.location.origin) + '/join/' + code
   return (
     <Sheet title="Invitation & QR" onClose={onClose}>
       <Title>{w.names}</Title>

@@ -2,5 +2,5 @@
   "buildCommand": "npm run build:web",
   "outputDirectory": "apps/client/dist",
   "framework": null,
-  "rewrites": [{ "source": "/((?!_expo/|assets/|sw.js).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/healthz", "destination": "/healthz.json" }, { "source": "/((?!_expo/|assets/|sw.js|healthz.json).*)", "destination": "/index.html" }]
 }

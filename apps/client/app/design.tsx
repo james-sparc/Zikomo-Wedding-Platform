@@ -11,7 +11,7 @@ export default function Design() {
       style={{ backgroundColor: palette.paper }}
       contentContainerStyle={{ padding: 24, gap: 16, maxWidth: 900, width: '100%', alignSelf: 'center' }}
     >
-      <Title>Zikomo component library</Title>
+      <Title>Gather component library</Title>
       <Button kind="secondary" onPress={() => setDark(!dark)}>
         Switch theme
       </Button>

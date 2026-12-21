@@ -1,9 +1,17 @@
 # Build progress
 
+## Gather update
+
+The client now offers a persistent light and dark theme switch. Site administrators can manage platform accounts and event listings. Event owners can delegate planner, host, speaker, sponsor, bride, groom and attendee positions alongside existing operational roles. Team members can see and complete assigned tasks. Migration 013 adds the server-side permission checks and administration functions.
+
+The web export includes a health endpoint and the deployment workflow checks web and database health when configured. The previous GitHub health run lacked a deployment URL. Hosted verification still requires a deployed environment and monitoring configuration.
+
+See the [remaining activities and release plan](CLOSEOUT_PLAN.md) and [permission guide](permissions.md).
+
 | Phase | Status | Evidence |
 | --- | --- | --- |
 | Foundation | Implemented | Expo workspace, migrations, seed and CI |
-| Weddings and roles | Implemented | Creation, invitation, programme and permission functions |
+| Events and roles | Implemented | Creation, invitation, programme and permission functions |
 | Guest experience | Implemented | Discovery, join, registration, guest import and access requests |
 | Live control | Implemented | Queue actions, attendance, offline outbox and display |
 | Planning | Implemented | Checklist, budget, pledges and notification worker |
@@ -22,4 +30,4 @@ The workspace activity page and database record tracking are implemented. See [t
 
 The supplied design reference is adapted to the universal interface. Event creation now records a validated category, including conferences, meetings, workshops and weddings. See the [design guide](design/README.md).
 
-Dedicated landing, login, registration, dashboard and report screens now follow the supplied reference. Event and platform report RPCs and CSV export are implemented. Browser and embedded PostgreSQL checks cover the new flows. Apply migration 012 to hosted environments.
+Dedicated landing, login, registration, dashboard and report screens now follow the supplied reference. Event and platform report RPCs and CSV export are implemented. Browser and embedded PostgreSQL checks cover the new flows. Apply migrations 012 and 013 to hosted environments.

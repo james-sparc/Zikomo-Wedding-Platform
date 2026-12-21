@@ -1,5 +1,5 @@
 {
-  "name": "@zikomo/client",
+  "name": "@gather/client",
   "version": "0.1.0",
   "private": true,
   "main": "expo-router/entry",
@@ -19,7 +19,7 @@
     "@tanstack/react-query": "^5.90.0",
     "@tauri-apps/plugin-deep-link": "^2.6.3",
     "@tauri-apps/plugin-opener": "^2.7.3",
-    "@zikomo/domain": "*",
+    "@gather/domain": "*",
     "expo": "~54.0.0",
     "expo-camera": "~17.0.0",
     "expo-clipboard": "~8.0.0",

@@ -1,6 +1,6 @@
-# Zikomo
+# Gather
 
-Zikomo manages events, wedding programmes, guest attendance and gift procession queues. The shared Expo application runs on web, iOS and Android. Tauri packages the web export for Windows and macOS. Supabase provides PostgreSQL, authentication, storage and realtime events.
+Gather manages events, wedding programmes, guest attendance and gift procession queues. The shared Expo application runs on web, iOS and Android. Tauri packages the web export for Windows and macOS. Supabase provides PostgreSQL, authentication, storage and realtime events.
 
 ## Local setup
 
@@ -18,13 +18,13 @@ The local seed creates two accounts, `couple@zikomo.test` and `mc@zikomo.test`, 
 
 ## Desktop
 
-Set the client environment first. Install Rust stable and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for the target OS. Run `npm run build:desktop` to export the web app and build a Tauri installer on Windows or macOS. Run `npm run dev --workspace @zikomo/tauri` after building the web export for local development. Signing and notarization require platform credentials.
+Set the client environment first. Install Rust stable and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for the target OS. Run `npm run build:desktop` to export the web app and build a Tauri installer on Windows or macOS. Run `npm run dev --workspace @gather/tauri` after building the web export for local development. Signing and notarization require platform credentials.
 
 Electron remains available as a fallback with `npm run build:web`, `npm run desktop` and `npm run build:electron`. Remove it after the Tauri builds and device checks pass.
 
-An unconfigured build also offers a connection screen for the Supabase URL and public key. Apply the Zikomo migrations to that project first. Set the canonical web URL at build time for shareable invitation and private editing links.
+An unconfigured build also offers a connection screen for the Supabase URL and public key. Apply the Gather migrations to that project first. Set the canonical web URL at build time for shareable invitation and private editing links.
 
-For Tauri sign-in and password recovery, allow `zikomo://auth/callback` in Supabase Auth redirect URLs. Test the installed app’s deep links on each OS.
+For Tauri sign-in and password recovery, allow `gather://auth/callback` in Supabase Auth redirect URLs. Test the installed app’s deep links on each OS.
 
 ## Events and room entry
 
@@ -55,6 +55,8 @@ The embedded database tests exercise PostgreSQL migrations and selected policies
 - `supabase/functions` contains notification delivery and cover scanning.
 - `reference/template` preserves the supplied visual template.
 - `docs` contains architecture, security, design and operations guidance.
+
+See the [roles and permissions guide](docs/permissions.md) and [remaining activities](docs/CLOSEOUT_PLAN.md).
 
 See [deployment](docs/runbooks/deploy.md), [launch readiness](docs/launch.md) and [progress](docs/PROGRESS.md).
 

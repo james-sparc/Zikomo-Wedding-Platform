@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Platform, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Clipboard from 'expo-clipboard'
-import { zonedInstant, type Wedding } from '@zikomo/domain'
+import { zonedInstant, type Wedding } from '@gather/domain'
 import { db, errorMessage, loadConnection, rpc } from './api'
 import { QR, Scanner } from './flows'
 import { AuthSheet } from './auth'
@@ -20,9 +20,9 @@ export function roomToken(raw: string) {
   return value?.toLowerCase() ?? (/^[a-f0-9]{32}$/i.test(raw.trim()) ? raw.trim().toLowerCase() : '')
 }
 function roomLink(token: string) {
-  if (isTauri() && !process.env.EXPO_PUBLIC_WEB_URL) return 'zikomo://room/' + token
+  if (isTauri() && !process.env.EXPO_PUBLIC_WEB_URL) return 'gather://room/' + token
   const base = process.env.EXPO_PUBLIC_WEB_URL || (Platform.OS === 'web' ? window.location.origin : '')
-  return base ? base.replace(/\/$/, '') + '/room/' + token : 'zikomo://room/' + token
+  return base ? base.replace(/\/$/, '') + '/room/' + token : 'gather://room/' + token
 }
 function guestToken(raw: string) {
   const value = raw.trim().replace(/^zikomo:guest:/i, '')

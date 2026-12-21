@@ -32,7 +32,7 @@ const extra: string[][] = [
   ['No activity found', 'Palibe zochitika', 'Hakuna shughuli', 'Aucune activité trouvée'],
   ['Anonymous or system', 'Wosadziwika kapena makina', 'Asiyejulikana au mfumo', 'Anonyme ou système'],
   ['My weddings & events', 'Maukwati ndi zochitika zanga', 'Harusi na matukio yangu', 'Mes mariages et événements'],
-  ['ZIKOMO EVENTS', 'ZOCHITIKA ZA ZIKOMO', 'MATUKIO YA ZIKOMO', 'ÉVÉNEMENTS ZIKOMO'],
+  ['GATHER EVENTS', 'ZOCHITIKA ZA GATHER', 'MATUKIO YA GATHER', 'ÉVÉNEMENTS GATHER'],
   ['Organizer', 'Wokonza', 'Mratibu', 'Organisateur'],
   ['Create event', 'Pangani chochitika', 'Unda tukio', 'Créer un événement'],
   ['Event name', 'Dzina la chochitika', 'Jina la tukio', 'Nom de l’événement'],
@@ -61,7 +61,7 @@ const extra: string[][] = [
   ],
   ['Wedding workspace', 'Malo aukwati', 'Eneo la harusi', 'Espace mariage'],
   ['YOUR SPACE', 'MALO ANU', 'ENEO LAKO', 'VOTRE ESPACE'],
-  ['ZIKOMO WEDDINGS', 'MAUKWATI A ZIKOMO', 'HARUSI ZA ZIKOMO', 'MARIAGES ZIKOMO'],
+  ['GATHER WEDDINGS', 'MAUKWATI A GATHER', 'HARUSI ZA GATHER', 'MARIAGES GATHER'],
   [
     'Sign in to see your weddings and assigned roles.',
     'Lowani kuti muone maukwati ndi maudindo anu.',

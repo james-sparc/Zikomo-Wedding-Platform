@@ -255,8 +255,23 @@ try {
   await assert.rejects(() => db.query("select audit_action($1,'forged')", [event]), /permission denied/i)
   await assert.rejects(() => db.query('select * from platform_activity()'), /Permission denied/)
   await db.exec('reset role')
+  await db.query("insert into memberships(wedding_id,user_id,role) values($1,$2,'chair')", [event, guest])
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${guest}',false)`)
+  assert.equal((await db.query("select can_assign_role($1,'planner') as ok", [event])).rows[0].ok, false)
+  await assert.rejects(() => db.query("select manage($1,'invite',$2::jsonb)", [event, JSON.stringify({ role: 'planner', contact: 'x@example.test' })]), /Permission denied/)
+  await assert.rejects(() => db.query('select admin_directory()'), /Permission denied/)
+  await db.exec(`select set_config('request.jwt.claim.sub','${owner}',false)`)
+  const task = (await db.query("select manage($1,'task.save',$2::jsonb) as r", [event, JSON.stringify({ title: 'Prepare slides' })])).rows[0].r.id
+  await db.query('select assign_task($1,$2,$3)', [event, task, guest])
+  await db.exec(`select set_config('request.jwt.claim.sub','${guest}',false)`)
+  await db.query('select set_my_task_done($1,$2,true)', [event, task])
+  assert.equal((await db.query('select done from tasks where id=$1', [task])).rows[0].done, true)
+  await db.exec('reset role')
   await db.query('insert into admins(user_id) values($1)', [guest])
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${guest}',false)`)
+  assert.equal((await db.query('select can($1,$2) as ok', [w, 'wedding'])).rows[0].ok, true)
+  assert.ok((await db.query('select admin_directory() as r')).rows[0].r.people.length >= 2)
+  await assert.rejects(() => db.query('select admin_set_user($1,false)', [guest]), /Cannot remove your own/)
   const platformReport = (await db.query('select platform_report(0) as r')).rows[0].r
   assert.ok(platformReport.summary.events >= 3)
   const platform = (await db.query("select * from platform_activity('record','tasks.created')")).rows

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { Button, Icon, Label, palette as p, type IconName } from './ui'
+import { ThemeToggle } from './Theme'
 import { Brand, PhotoBackground, serif } from './DesignComponents'
 
 export function PublicLanding({ onCreate, onSignIn, onJoin, onScan, onDiscover, onExplore, onConnect, onGuest }: {
@@ -22,7 +23,7 @@ export function PublicLanding({ onCreate, onSignIn, onJoin, onScan, onDiscover, 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {wide && <><Button kind="plain" onPress={() => scroll.current?.scrollTo({ y: sectionY, animated: true })}>How it works</Button>
             <Button kind="plain" onPress={onGuest}>Guest experience</Button></>}
-          <Button kind="plain" onPress={onSignIn}>Sign in</Button>
+          <ThemeToggle /><Button kind="plain" onPress={onSignIn}>Sign in</Button>
           {wide && <Button onPress={onCreate}>Create your event  →</Button>}
         </View>
       </View>

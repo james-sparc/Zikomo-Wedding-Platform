@@ -1,7 +1,8 @@
+import { ThemeToggle, useTheme } from './Theme'
 import React, { useEffect, useState } from 'react'
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
-import { formatDate, formatTime, type Programme, type Wedding } from '@zikomo/domain'
+import { formatDate, formatTime, type Programme, type Wedding } from '@gather/domain'
 import { Brand, PhotoBackground, serif } from './DesignComponents'
 import { RegisterSheet } from './flows'
 import { EventRegistrationSheet } from './EventFeatures'
@@ -10,6 +11,7 @@ import { useChallenge } from './challenge'
 import { Button, Card, Form, Label, palette as p, s } from './ui'
 
 export function GuestExperience({ code = '' }: { code?: string }) {
+  useTheme()
   const router = useRouter()
   const { width, height } = useWindowDimensions()
   const wide = width >= 850
@@ -54,7 +56,7 @@ export function GuestExperience({ code = '' }: { code?: string }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 68, paddingHorizontal: wide ? 32 : 16, gap: 10, backgroundColor: p.white, borderBottomWidth: 1, borderColor: p.line }}>
       <Pressable accessibilityRole="button" onPress={home}><Brand /></Pressable>
       {wide && <Label>A day made of moments</Label>}
-      <Button kind="secondary" onPress={() => router.push('/dashboard')}>Organizer view</Button>
+      <View style={{ flexDirection: 'row', gap: 8 }}><ThemeToggle /><Button kind="secondary" onPress={() => router.push('/dashboard')}>Organizer view</Button></View>
     </View>
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', maxWidth: 1400, width: '100%', alignSelf: 'center' }}>
       <PhotoBackground source={event?.cover_url ? { uri: db.storage.from('wedding-covers').getPublicUrl(event.cover_url).data.publicUrl } : require('../assets/wedding-couple.jpg')} focus={event?.cover_url || event?.kind === 'event' ? undefined : .64} artwork={event?.kind === 'event' && !event.cover_url} strong

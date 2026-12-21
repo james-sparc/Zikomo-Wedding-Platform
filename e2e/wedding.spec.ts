@@ -130,6 +130,7 @@ test('organizer creates a wedding and invites an MC', async ({ page }) => {
   await page.getByRole('button', { name: 'Team', exact: true }).click()
   await page.getByRole('button', { name: 'Invite', exact: true }).click()
   await page.getByLabel('Contact').fill('mc@example.test')
+  await page.getByRole('button', { name: 'MC', exact: true }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => invitation?.action).toBe('invite')
   expect(invitation.d.role).toBe('mc')

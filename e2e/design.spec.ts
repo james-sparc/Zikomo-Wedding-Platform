@@ -9,6 +9,17 @@ const session = {
 }
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }
 
+test('theme selection persists across screens and reloads', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible()
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible()
+})
+
 test('landing links to the account screens and dashboard preview', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Every entrance.', { exact: false })).toBeVisible()

@@ -4,15 +4,36 @@ on:
     - cron: '*/15 * * * *'
   workflow_dispatch:
 jobs:
-  health:
+  configuration:
     runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.config.outputs.ready }}
     steps:
-      - name: Check web and database
+      - id: config
         env:
           WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
           SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
           ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
         run: |
-          test -n "$WEB_URL"
-          curl --fail --silent --show-error "$WEB_URL/healthz"
-          curl --fail --silent --show-error -X POST "$SUPABASE_URL/rest/v1/rpc/health" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{}'
+          if [[ -z "$WEB_URL" || -z "$SUPABASE_URL" || -z "$ANON_KEY" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Deployment monitoring is not configured. Set PUBLIC_WEB_URL, PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY."
+            echo "Deployment monitoring is not configured." >> "$GITHUB_STEP_SUMMARY"
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then exit 1; fi
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+  health:
+    needs: configuration
+    if: needs.configuration.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check web and database responses
+        env:
+          WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
+          SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 "${WEB_URL%/}/healthz" | node -e 'let s="";process.stdin.on("data",x=>s+=x).on("end",()=>{let j=JSON.parse(s);if(j.status!=="ok"||j.service!=="gather")process.exit(1)})'
+          curl --fail --silent --show-error --max-time 20 -X POST "${SUPABASE_URL%/}/rest/v1/rpc/health" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{}' | node -e 'let s="";process.stdin.on("data",x=>s+=x).on("end",()=>{if(JSON.parse(s).status!=="ok")process.exit(1)})'

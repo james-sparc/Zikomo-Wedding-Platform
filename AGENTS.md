@@ -1,4 +1,4 @@
-# Zikomo navigation
+# Gather navigation
 
 Start with [the application map](docs/APP_MAP.md) for routes, code ownership and data flows.
 Use [progress](docs/PROGRESS.md) and [plan review](docs/plan-review.md) for implementation and acceptance status.

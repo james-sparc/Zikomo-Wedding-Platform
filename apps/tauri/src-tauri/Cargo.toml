@@ -2,7 +2,7 @@
 name = "zikomo-desktop"
 version = "0.1.0"
 edition = "2021"
-description = "Zikomo desktop application"
+description = "Gather desktop application"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

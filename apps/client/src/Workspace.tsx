@@ -5,7 +5,6 @@ import {
   Text,
   TextInput,
   View,
-  useColorScheme,
   useWindowDimensions,
 } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -20,7 +19,7 @@ import {
   type Permission,
   type Registration,
   type Wedding,
-} from '@zikomo/domain'
+} from '@gather/domain'
 import { translate } from '../../../packages/domain/src/translations'
 import '../../../packages/domain/src/extra-translations'
 import { configureConnection, configured, db, errorMessage, rows, rpc } from './api'
@@ -31,6 +30,7 @@ import { Management } from './management'
 import { ActivityTracker } from './ActivityTracker'
 import { PublicLanding } from './PublicLanding'
 import { Brand } from './DesignComponents'
+import { ThemeToggle, useTheme } from './Theme'
 import { ReportsPanel } from './ReportsPanel'
 import { DashboardHero, DashboardStats, OverviewPanels } from './DashboardCards'
 import { enablePush, unregisterPush } from './push'
@@ -49,7 +49,6 @@ import {
   Sheet,
   Title,
   palette as p,
-  setPalette,
   s,
   type IconName,
 } from './ui'
@@ -60,6 +59,7 @@ const navigation: { name: string; icon: IconName; permission?: Permission }[] = 
   { name: 'Guests', icon: 'people-outline', permission: 'attendance' },
   { name: 'Rooms', icon: 'business-outline', permission: 'attendance' },
   { name: 'Programme', icon: 'calendar-outline' },
+  { name: 'My tasks', icon: 'checkbox-outline' },
   { name: 'Team', icon: 'person-add-outline', permission: 'team' },
   { name: 'Checklist', icon: 'checkbox-outline', permission: 'checklist' },
   { name: 'Budget', icon: 'wallet-outline', permission: 'budget' },
@@ -93,9 +93,7 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
   const router = useRouter()
   const query = useQueryClient()
   const { width } = useWindowDimensions()
-  const systemTheme = useColorScheme()
-  const [theme, setTheme] = useState<'light' | 'dark' | null>(null)
-  setPalette(theme ?? (systemTheme === 'dark' ? 'dark' : 'light'))
+  const { toggle: toggleTheme } = useTheme()
   const wide = width >= 900
   const [user, setUser] = useState<SessionUser | null>(null)
   const [ready, setReady] = useState(false)
@@ -130,9 +128,6 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
   useEffect(() => {
     AsyncStorage.getItem('zikomo:language').then((v) => {
       if (v) setLanguage(v)
-    })
-    AsyncStorage.getItem('zikomo:theme').then((v) => {
-      if (v === 'light' || v === 'dark') setTheme(v)
     })
   }, [])
   useEffect(() => {
@@ -283,9 +278,9 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
     },
   })
   const allowed = useMemo(
-    () => navigation.filter((n) => !(b?.wedding.kind === 'event' && n.name === 'Procession') &&
+    () => navigation.filter((n) => (n.name !== 'My tasks' || !!b?.member) && !(b?.wedding.kind === 'event' && n.name === 'Procession') &&
       (!n.permission || (b && can(b.roles, n.permission)) || (!b && false))),
-    [b?.roles, b?.wedding.kind],
+    [b?.roles, b?.wedding.kind, b?.member],
   )
   const roles = b?.roles ?? []
   const queue = b ? activeQueue(b.registrations) : []
@@ -391,6 +386,7 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
               </Text>
             )}
             <View style={styles.actions}>
+              <ThemeToggle />
               {wide && wid && b && can(b.roles, 'wedding') && <Button kind="secondary" icon="share-outline" onPress={() => setModal('invite')}>Share invite</Button>}
               <Button
                 kind="plain"
@@ -414,7 +410,7 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
             {!configured && (
               <Card>
                 <Title>Connect PostgreSQL</Title>
-                <Label>Enter the Zikomo Supabase URL and public key to connect this workspace.</Label>
+                <Label>Enter the Gather Supabase URL and public key to connect this workspace.</Label>
                 <Form
                   fields={[
                     { key: 'url', label: 'Supabase URL', required: true },
@@ -471,7 +467,7 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
             ) : !wid ? (
               <>
                 <View style={styles.heading}>
-                  <Label style={styles.kicker}>ZIKOMO EVENTS</Label>
+                  <Label style={styles.kicker}>GATHER EVENTS</Label>
                   <Title>{t(page === 'My weddings' ? 'My events' : page)}</Title>
                   <Label>Manage your events, guests and programmes in one place.</Label>
                 </View>
@@ -657,6 +653,14 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
                         )}
                       </>
                     )}
+                    {page === 'My tasks' && <Card><Title>My tasks</Title>
+                      {!b.myTasks?.length && <Empty text="No tasks assigned to you" />}
+                      {b.myTasks?.map((task) => <View key={task.id} style={styles.line}>
+                        <Text style={s.fieldLabel}>{task.title}</Text>
+                        <Button kind="secondary" onPress={() => void rpc('set_my_task_done', { w: wid, task_id: task.id, completed: !task.done })
+                          .then(() => ws.refresh()).catch((e) => setNotice(errorMessage(e)))}>{task.done ? 'Undo' : 'Done'}</Button>
+                      </View>)}
+                    </Card>}
                     {page === 'Reports' && can(roles, 'wedding') && <ReportsPanel weddingId={wid} />}
                     {page === 'Reports' && !can(roles, 'wedding') && <Label>Report access requires event administrator permission.</Label>}
                     {page === 'Procession' && canQueue && (
@@ -1013,11 +1017,7 @@ export function Workspace({ initialCode, initialWorkspaceId, initialPage, startC
             onClose={() => setModal(null)}
             onSignOut={signOut}
             t={t}
-            onTheme={() => {
-              const next = (theme ?? systemTheme) === 'dark' ? 'light' : 'dark'
-              setTheme(next)
-              void AsyncStorage.setItem('zikomo:theme', next)
-            }}
+            onTheme={toggleTheme}
           />
         )}
         {modal === 'notifications' && <NotificationSheet user={user} onClose={() => setModal(null)} t={t} />}
@@ -1188,6 +1188,7 @@ function ProfileSheet({
       )}
       {admin && (
         <>
+          <Button kind="secondary" onPress={() => { onClose(); router.push('/admin') }}>Site administration</Button>
           <Button kind="secondary" onPress={() => { onClose(); router.push('/admin/reports') }}>Platform reports</Button>
           <Button kind="secondary" onPress={() => setShowActivity((v) => !v)}>
             Platform activity

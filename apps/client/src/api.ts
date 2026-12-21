@@ -1,7 +1,7 @@
 import 'react-native-url-polyfill/auto'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createClient } from '@supabase/supabase-js'
-import type { OutboxAction } from '@zikomo/domain'
+import type { OutboxAction } from '@gather/domain'
 import { Platform } from 'react-native'
 
 const rememberKey = 'zikomo:remember-session'
@@ -70,7 +70,7 @@ export async function configureConnection(url: string, key: string) {
   const { error } = await next.rpc('health')
   if (error) {
     await next.auth.stopAutoRefresh()
-    throw new Error('Unable to reach the Zikomo database')
+    throw new Error('Unable to reach the Gather database')
   }
   await AsyncStorage.setItem('zikomo:connection', JSON.stringify({ url: parsed.origin, key }))
   await db.auth.stopAutoRefresh()

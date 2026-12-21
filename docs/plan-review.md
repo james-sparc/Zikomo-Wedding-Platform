@@ -5,7 +5,7 @@ This review compares the source with the master build prompt and SRS. Implementa
 | Phase | Status | Evidence and outstanding acceptance |
 | --- | --- | --- |
 | Foundation | Implemented, partially verified | Expo workspace, migrations, seed, tokens, auth and CI exist. Clean setup with Docker and simulator remains to be verified. |
-| Weddings and roles | Implemented, partially verified | Creation, programme, invitations and server permissions exist. Embedded PostgreSQL tests and simulated browser journeys passed. Complete the role-by-role UI and hosted RLS matrix. |
+| Events and roles | Implemented, partially verified | Creation, programme, invitations and server permissions exist. Embedded PostgreSQL tests and simulated browser journeys passed. Complete the role-by-role UI and hosted RLS matrix. |
 | Guest experience | Implemented, partially verified | Discovery, codes, registration, editing, imports and access requests exist. Browser tests cover selected journeys. Verify real QR scanning, invitation delivery and all critical journeys against staging. |
 | Live control | Implemented, acceptance pending | Queue, check-in, projector, offline outbox and reconciliation exist. A simulated offline browser journey passed. The 500-guest, five-controller latency target and device chaos tests remain open. |
 | Planning | Implemented, partially verified | Checklist, budget, pledges and notification worker exist. Verify role coverage and delivery templates in all four languages with real providers. |
@@ -28,4 +28,4 @@ The first dependency audit found eight high-severity findings. Electron was upgr
 
 These items remain planned. Real gift processing and vendor advertising remain out of scope.
 
-The reference screens and scoped reporting are implemented and verified locally. Hosted migration 012 and native visual acceptance remain open.
+The reference screens and scoped reporting are implemented and verified locally. Hosted migrations 012 and 013 and native visual acceptance remain open.

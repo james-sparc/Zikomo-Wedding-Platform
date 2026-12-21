@@ -1,4 +1,4 @@
-export type Role = 'couple' | 'mc' | 'protocol' | 'chair' | 'treasurer' | 'usher' | 'vendor'
+export type Role = 'site_admin' | 'couple' | 'planner' | 'mc' | 'protocol' | 'chair' | 'treasurer' | 'usher' | 'vendor' | 'speaker' | 'sponsor' | 'host' | 'bride' | 'groom' | 'attendee'
 export type Permission =
   'wedding' | 'team' | 'programme' | 'guests' | 'attendance' | 'queue' | 'checklist' | 'budget' | 'pledges'
 export type Language = 'en' | 'ny' | 'sw' | 'fr'
@@ -70,6 +70,10 @@ export type OutboxAction = {
 }
 
 export const permissions: Record<Role, readonly Permission[]> = {
+  site_admin: ['wedding', 'team', 'programme', 'guests', 'attendance', 'queue', 'checklist', 'budget', 'pledges'],
+  planner: ['team', 'programme', 'guests', 'attendance', 'checklist', 'budget', 'pledges', 'queue'],
+  host: ['queue', 'attendance'],
+  speaker: [], sponsor: [], bride: [], groom: [], attendee: [],
   couple: ['wedding', 'team', 'programme', 'guests', 'attendance', 'queue', 'checklist', 'budget', 'pledges'],
   mc: ['queue', 'attendance'],
   protocol: ['queue', 'attendance', 'checklist'],

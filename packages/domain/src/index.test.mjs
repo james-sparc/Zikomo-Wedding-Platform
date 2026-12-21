@@ -25,6 +25,11 @@ test('permissions are scoped to supplied roles', () => {
   assert.equal(can(['usher'], 'attendance'), true)
   assert.equal(can(['usher'], 'budget'), false)
   assert.equal(can(['vendor', 'treasurer'], 'budget'), true)
+  assert.equal(can(['planner'], 'team'), true)
+  assert.equal(can(['planner'], 'wedding'), false)
+  assert.equal(can(['host'], 'attendance'), true)
+  assert.equal(can(['speaker', 'sponsor', 'attendee'], 'budget'), false)
+  assert.equal(can(['site_admin'], 'wedding'), true)
 })
 test('queue prioritizes calling and handles reorder and skip', () => {
   const entries = [entry('a', 0), entry('b', 1, 'calling'), entry('c', 2)]

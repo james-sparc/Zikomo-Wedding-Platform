@@ -1,8 +1,8 @@
 {
-  "name": "@zikomo/desktop",
+  "name": "@gather/desktop",
   "version": "0.1.0",
-  "description": "Zikomo wedding workspace",
-  "author": "Zikomo",
+  "description": "Gather wedding workspace",
+  "author": "Gather",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "app.zikomo.desktop",
-    "productName": "Zikomo",
+    "productName": "Gather",
     "icon": "../client/assets/icon.png",
     "directories": {
       "output": "release"

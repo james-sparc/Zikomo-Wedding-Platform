@@ -1,3 +1,4 @@
+import { ThemeToggle, useTheme } from './Theme'
 import React, { useState } from 'react'
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -23,6 +24,7 @@ const guests = [
   { id: '3', name: 'Nana Boateng', status: 'confirmed', table_number: '08' },
 ]
 export function DashboardPreview({ initialPage = 'Overview' }: { initialPage?: string }) {
+  useTheme()
   const router = useRouter()
   const wide = useWindowDimensions().width >= 900
   const [page, setPage] = useState(initialPage)
@@ -67,6 +69,7 @@ export function DashboardPreview({ initialPage = 'Overview' }: { initialPage?: s
       <View style={{ minHeight: 66, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, backgroundColor: p.white, borderBottomWidth: 1, borderColor: p.line }}>
         {wide ? <Label>My events  ›  Okafor–Mensah</Label> : <Button kind="plain" icon="menu-outline" onPress={() => setMenu(!menu)}>Menu</Button>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ThemeToggle />
           {wide && <><Label style={{ color: p.teal }}>● Preview</Label>
             <Button kind="secondary" icon="share-outline" onPress={() => { setNotice('Sign in to share invitations from your own workspace.'); setPage('Overview') }}>Share invite</Button></>}
           <Button kind="secondary" onPress={() => router.push('/register?next=create')}>Create account</Button>

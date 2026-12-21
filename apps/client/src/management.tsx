@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import * as DocumentPicker from 'expo-document-picker'
 import { File } from 'expo-file-system'
-import { formatTime, money, parseCsv, validateContacts, zonedInstant } from '@zikomo/domain'
-import { errorMessage, manage } from './api'
+import { can, permissions, formatTime, money, parseCsv, validateContacts, zonedInstant } from '@gather/domain'
+import { errorMessage, manage, rpc } from './api'
 import type { Bundle } from './workspace-data'
 import { Button, Card, Empty, Form, Label, Sheet, Title, palette, s, type Field } from './ui'
 import { ConfirmSheet, InviteSheet, QR } from './flows'
@@ -48,10 +48,21 @@ export function Management({
   const [error, setError] = useState('')
   const challenge = useChallenge()
   const w = b.wedding
-  const roleLabels: Record<string, string> = w.kind === 'event'
-    ? { couple: 'Organizer', mc: 'Host', protocol: 'Coordinator', chair: 'Planning lead', treasurer: 'Treasurer', usher: 'Check-in staff', vendor: 'Supplier' }
-    : {}
-  const roleField = (): Field => ({ ...field('role', 'Role', 'select', true, ['mc', 'protocol', 'chair', 'treasurer', 'usher', 'vendor']), optionLabels: roleLabels })
+  const [people, setPeople] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => {
+    if (page === 'Checklist') void rpc<{ id: string; name: string }[]>('event_people', { w: w.id })
+      .then(setPeople).catch((e) => setError(errorMessage(e)))
+  }, [page, w.id])
+  const roleLabels: Record<string, string> = {
+    couple: 'Event owner', planner: 'Planner', mc: 'MC', protocol: 'Protocol', chair: 'Planning lead',
+    treasurer: 'Treasurer', usher: 'Check-in staff', vendor: 'Vendor', speaker: 'Speaker', sponsor: 'Sponsor',
+    host: 'Host', bride: 'Bride', groom: 'Groom', attendee: 'Attendee',
+  }
+  const assignable = ['planner','mc','host','speaker','sponsor','bride','groom','attendee','protocol','chair','treasurer','usher','vendor']
+    .filter((r) => permissions[r as keyof typeof permissions].every((permission) => can(b.roles, permission)))
+  const roleField = (): Field => ({ ...field('role', 'Role', 'select', true, assignable), optionLabels: roleLabels })
+  const personField: Field = { ...field('person', 'Assign to', 'select', true, ['unassigned', ...people.map((p) => p.id)]),
+    optionLabels: { unassigned: 'Unassigned', ...Object.fromEntries(people.map((p) => [p.id, p.name || p.id])) } }
   const edit = (
     action: string,
     title: string,
@@ -240,7 +251,7 @@ export function Management({
                   field('contact', 'Contact'),
                   roleField(),
                 ],
-                { role: 'mc' },
+                { role: assignable[0] },
               )
             }
           >
@@ -320,9 +331,11 @@ export function Management({
                 x,
               ),
             () => remove('task.remove', x.id),
+            <View style={{ gap: 6 }}>
+            <Button kind="secondary" onPress={() => edit('task.assign', 'Assign task', [personField], { id: x.id, person: x.assigned_to || 'unassigned' })}>Assign</Button>
             <Button kind="secondary" onPress={() => void change('task.save', { id: x.id, done: !x.done })}>
               {x.done ? t('Undo') : t('Done')}
-            </Button>,
+            </Button></View>,
           ),
         )}
       </>
@@ -422,7 +435,8 @@ export function Management({
             translate={t}
             submit={async (v) => {
               const ticket = editor.action === 'invite' ? await challenge.request('invite') : undefined
-              await manage(w.id, editor.action, { ...(editor.transform ? editor.transform(v) : v), ticket })
+              if (editor.action === 'task.assign') await rpc('assign_task', { w: w.id, task_id: editor.initial?.id, person: v.person === 'unassigned' ? null : v.person })
+              else await manage(w.id, editor.action, { ...(editor.transform ? editor.transform(v) : v), ticket })
               setEditor(null)
               await refresh()
             }}

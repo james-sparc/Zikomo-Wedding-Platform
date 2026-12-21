@@ -7,7 +7,7 @@ This is the quick status view for development. **Implemented** means source exis
 | Universal client | Implemented | Expo web, iOS and Android; exports previously built |
 | Desktop | Verified locally and in CI | Windows unsigned installer built; Windows and macOS Rust checks passed in CI. Native macOS packaging and signing remain open |
 | Accounts and permissions | Implemented | Supabase auth, roles and RLS; hosted provider and role matrix pending |
-| Weddings and events | Implemented | Creation, discovery, invitations, join and access requests |
+| Events | Implemented | Creation, discovery, invitations, join and access requests |
 | Guest registration | Implemented | Guest editing, CSV import, procession slots and receipt editing |
 | Rooms and attendance | Verified locally | Database and simulated browser tests for QR registration and self check-in; real devices pending |
 | Live procession | Implemented | Queue controls, projector, offline outbox and reconciliation; load testing pending |
@@ -27,4 +27,4 @@ This is the quick status view for development. **Implemented** means source exis
 
 See [plan review](plan-review.md), [test plan](test-plan.md) and [launch checklist](launch.md) for detailed acceptance work.
 
-Reference screen update — verified locally with desktop and mobile captures, simulated browser journeys and embedded PostgreSQL report permission checks. Hosted migration 012 and native device verification remain open.
+Reference screen update — verified locally with desktop and mobile captures, simulated browser journeys and embedded PostgreSQL report permission checks. Hosted migrations 012 and 013 and native device verification remain open.
