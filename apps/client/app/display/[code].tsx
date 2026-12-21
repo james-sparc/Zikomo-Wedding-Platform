@@ -15,7 +15,7 @@ export default function Display() {
         .then((v) => {
           if (live) {
             setData(v)
-            setError(v ? '' : 'Wedding unavailable')
+            setError(v ? '' : 'Event unavailable')
           }
         })
         .catch((e) => {
@@ -49,7 +49,7 @@ export default function Display() {
       <Text
         accessibilityLiveRegion="polite"
         style={{
-          color: palette.white,
+          color: '#ffffff',
           fontFamily: 'Fraunces_600SemiBold',
           fontSize: 64,
           textAlign: 'center',

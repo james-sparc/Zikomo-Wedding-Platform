@@ -5,7 +5,7 @@ import { Platform, View } from 'react-native'
 import type { Registration, Wedding } from '@zikomo/domain'
 import { errorMessage, rpc } from '../../../src/api'
 import { RegisterSheet } from '../../../src/flows'
-import { Button, Label } from '../../../src/ui'
+import { Button, Label, palette } from '../../../src/ui'
 
 export default function EditRegistration() {
   const { w, r } = useLocalSearchParams<{ w: string; r: string }>()
@@ -34,7 +34,7 @@ export default function EditRegistration() {
     }
   }, [w, r])
   return (
-    <View style={{ padding: 24, gap: 12 }}>
+    <View style={{ flex: 1, backgroundColor: palette.paper, padding: 24, gap: 12 }}>
       <Label>{error || 'Opening registration'}</Label>
       {data ? (
         <RegisterSheet

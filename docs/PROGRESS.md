@@ -19,3 +19,5 @@ Web, iOS and Android JavaScript exports were generated successfully. An unsigned
 The default desktop build now uses Tauri. A Windows NSIS installer was built successfully. General events, room QR codes and staff and self-check-in have database and simulated browser coverage. Native camera and sign-in testing, macOS packaging and hosted migration verification remain open.
 
 The workspace activity page and database record tracking are implemented. See [the tracker guide](activity-tracker.md), [application map](APP_MAP.md) and [implementation tracker](WORK_TRACKER.md) for coverage and acceptance work.
+
+The supplied design reference is adapted to the universal interface. Event creation now records a validated category, including conferences, meetings, workshops and weddings. See the [design guide](design/README.md).

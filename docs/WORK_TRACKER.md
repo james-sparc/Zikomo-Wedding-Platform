@@ -15,6 +15,7 @@ This is the quick status view for development. **Implemented** means source exis
 | Notifications and privacy | Implemented | Delivery worker, account export/deletion and retention; real providers and scheduled jobs pending |
 | Activity history | Implemented | Workspace and platform admin views, database triggers, filtering and pagination; local database tests |
 | Codex navigation | Implemented | Root `AGENTS.md` and `docs/APP_MAP.md` |
+| Design system and event categories | Implemented | Shared sage theme, responsive dashboard and landing, stored event type selection; browser and database tests |
 | Release readiness | Open | Staging deployment, security and accessibility review, load test, signing and store submissions |
 
 ## Next acceptance work

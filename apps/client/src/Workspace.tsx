@@ -3,6 +3,7 @@ import {
   ImageBackground,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -30,6 +31,8 @@ import { clearUserCache, useWorkspace, type SessionUser } from './workspace-data
 import { ConfirmSheet, CreateSheet, InviteSheet, QR, RegisterSheet, Scanner } from './flows'
 import { Management } from './management'
 import { ActivityTracker } from './ActivityTracker'
+import { DesignArtwork } from './DesignArtwork'
+import { PublicLanding } from './PublicLanding'
 import { enablePush, unregisterPush } from './push'
 import { track } from './telemetry'
 import { useChallenge } from './challenge'
@@ -81,6 +84,7 @@ type ModalName =
   | 'notifications'
   | 'report'
   | 'guestqr'
+  | 'navigation'
   | null
 export function Workspace({ initialCode }: { initialCode?: string }) {
   const router = useRouter()
@@ -98,6 +102,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
   const [code, setCode] = useState('')
   const [page, setPage] = useState('My weddings')
   const [modal, setModal] = useState<ModalName>(null)
+  const [pendingCreate, setPendingCreate] = useState(false)
   const [selectedRoomToken, setSelectedRoomToken] = useState('')
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
@@ -289,7 +294,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
       const result = code
         ? await rpc<{ access: string }>('join_wedding', { c: code })
         : await rpc<{ access: string }>('join_public', { w: wid })
-      setNotice(result.access === 'pending' ? 'Access request sent' : 'Joined wedding')
+      setNotice(result.access === 'pending' ? 'Access request sent' : 'Joined event')
       await ws.refresh()
       await homeQuery.refetch()
     } catch (e) {
@@ -306,7 +311,7 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
     >
       <Icon name={icon} color={page === name ? p.teal : p.muted} />
       <Text style={[styles.navText, page === name && { color: p.teal, fontFamily: 'Figtree_700Bold' }]}>
-        {t(name === 'My weddings' ? 'My weddings & events' : name)}
+        {t(name === 'My weddings' ? 'My events' : name)}
       </Text>
     </Pressable>
   )
@@ -325,31 +330,42 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
   return (
     <LanguageContext.Provider value={t}>
       <View style={styles.root}>
+        {!user && !wid && page === 'My weddings' && ready && configured ? (
+          <PublicLanding onCreate={() => { setPendingCreate(true); setModal('auth') }} onSignIn={() => setModal('auth')}
+            onJoin={() => setModal('join')} onScan={() => setModal('scan')} onDiscover={() => visit('Discover')} />
+        ) : <>
         {wide && (
           <View style={styles.sidebar}>
             <Pressable accessibilityRole="button" onPress={home} style={styles.brand}>
               <View style={styles.mark}>
-                <Icon name="heart" color={p.deep} />
+                <Icon name="calendar-outline" color="white" />
               </View>
               <Text style={styles.brandText}>
                 Zikomo<Text style={{ color: p.gold }}>.</Text>
               </Text>
             </Pressable>
-            <Label style={styles.sideCaption}>{wid ? 'WEDDING WORKSPACE' : 'YOUR SPACE'}</Label>
-            <ScrollView contentContainerStyle={{ gap: 3 }}>{nav}</ScrollView>
+            {wid && b && <Pressable accessibilityRole="button" onPress={home} style={styles.switcher}>
+              <View style={styles.switcherIcon}><Icon name="calendar-outline" color={p.teal} /></View>
+              <View style={{ flex: 1, gap: 2 }}><Text numberOfLines={1} style={s.fieldLabel}>{b.wedding.names}</Text>
+                <Label style={{ fontSize: 12 }}>{eventTypeLabel(b.wedding)}</Label></View>
+              <Icon name="chevron-down" color={p.muted} size={16} />
+            </Pressable>}
+            <Label style={styles.sideCaption}>{wid ? 'WORKSPACE' : 'YOUR SPACE'}</Label>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 3 }}>{nav}</ScrollView>
             <View style={{ gap: 8 }}>
               {wid && (
                 <Button kind="secondary" icon="arrow-back" onPress={home}>
-                  {t('My weddings')}
+                  {t('My events')}
                 </Button>
               )}
-              <Button
-                kind="plain"
-                icon="person-circle-outline"
-                onPress={() => setModal(user ? 'profile' : 'auth')}
-              >
-                {user ? t('Profile') : t('Sign in')}
-              </Button>
+              <Pressable accessibilityRole="button" onPress={() => setModal(user ? 'profile' : 'auth')} style={styles.switcher}>
+                <View style={styles.switcherIcon}><Icon name="person-outline" color={p.teal} /></View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text numberOfLines={1} style={s.fieldLabel}>{user?.email || user?.phone || t('Sign in')}</Text>
+                  {!!user && <Label style={{ fontSize: 12 }}>{t('Profile')}</Label>}
+                </View>
+                <Icon name="ellipsis-horizontal" color={p.muted} size={18} />
+              </Pressable>
             </View>
           </View>
         )}
@@ -357,17 +373,18 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
           <View style={styles.top}>
             {!wide && (
               <Pressable onPress={home} style={styles.mobileBrand}>
-                <Icon name="heart" color={p.gold} />
+                <Icon name="calendar-outline" color={p.teal} />
                 <Text style={styles.mobileBrandText}>Zikomo.</Text>
               </Pressable>
             )}
             {wide && (
               <Text style={styles.crumb}>
-                {t('My weddings')}
+                {t('My events')}
                 {wid && b ? '  ›  ' + b.wedding.names : ''}
               </Text>
             )}
             <View style={styles.actions}>
+              {wide && wid && b && can(b.roles, 'wedding') && <Button kind="secondary" icon="share-outline" onPress={() => setModal('invite')}>Share invite</Button>}
               <Button
                 kind="plain"
                 icon="notifications-outline"
@@ -376,26 +393,16 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
               >
                 {wide ? t('Notifications') : ' '}
               </Button>
-              <Button
+              {(!wide || !user) && <Button
                 kind="secondary"
                 icon="person-circle-outline"
                 label={user ? 'Profile' : 'Sign in'}
                 onPress={() => setModal(user ? 'profile' : 'auth')}
               >
                 {wide ? (user ? t('Profile') : t('Sign in')) : ' '}
-              </Button>
+              </Button>}
             </View>
           </View>
-          {!wide && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.mobileNav}
-              contentContainerStyle={{ gap: 5, paddingHorizontal: 12 }}
-            >
-              {nav}
-            </ScrollView>
-          )}
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             {!configured && (
               <Card>
@@ -443,16 +450,14 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
               <>
                 <View style={styles.heading}>
                   <Label style={styles.kicker}>ZIKOMO EVENTS</Label>
-                  <Title>{t(page === 'My weddings' ? 'My weddings & events' : page)}</Title>
-                  <Label>Plan the celebration and keep every procession in sync.</Label>
+                  <Title>{t(page === 'My weddings' ? 'My events' : page)}</Title>
+                  <Label>Manage your events, guests and programmes in one place.</Label>
                 </View>
                 <View style={styles.actions}>
-                  <Button icon="add" onPress={() => setModal(user ? 'create' : 'auth')}>
-                    {t('Create wedding')}
-                  </Button>
-                  <Button kind="secondary" icon="calendar-outline" onPress={() => setModal(user ? 'createevent' : 'auth')}>
+                  <Button icon="add" onPress={() => setModal(user ? 'createevent' : 'auth')}>
                     Create event
                   </Button>
+                  <Button kind="secondary" icon="heart-outline" onPress={() => setModal(user ? 'create' : 'auth')}>{t('Create wedding')}</Button>
                   <Button kind="secondary" icon="qr-code-outline" onPress={() => setModal('join')}>
                     {t('Join by code')}
                   </Button>
@@ -464,8 +469,8 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                   <>
                     {!user && (
                       <Card>
-                        <Title>Your wedding workspace</Title>
-                        <Label>Sign in to see your weddings and assigned roles.</Label>
+                        <Title>Your event workspace</Title>
+                        <Label>Sign in to see your events and assigned roles.</Label>
                         <Button onPress={() => setModal('auth')}>{t('Sign in')}</Button>
                       </Card>
                     )}
@@ -546,40 +551,34 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                     </View>
                     {page === 'Overview' && (
                       <>
-                        <ImageBackground
-                          source={
-                            b.wedding.cover_url
-                              ? {
-                                  uri: db.storage.from('wedding-covers').getPublicUrl(b.wedding.cover_url)
-                                    .data.publicUrl,
-                                }
-                              : require('../assets/wedding-couple.jpg')
-                          }
-                          resizeMode="cover"
-                          imageStyle={{ borderRadius: 22 }}
-                          style={styles.hero}
-                        >
-                          <View style={styles.heroShade} />
+                        <View style={styles.hero}>
+                          <View style={StyleSheet.absoluteFill}>
+                            {b.wedding.cover_url ? <ImageBackground
+                              source={{ uri: db.storage.from('wedding-covers').getPublicUrl(b.wedding.cover_url).data.publicUrl }}
+                              resizeMode="cover" style={{ flex: 1 }} /> : <DesignArtwork compact />}
+                          </View>
+                          <View style={[styles.heroShade, b.wedding.cover_url && { backgroundColor: 'rgba(25,45,33,.58)' }]} />
                           <View style={styles.heroContent}>
-                            <Label style={{ color: p.gold, letterSpacing: 2 }}>{b.wedding.kind === 'event' ? 'EVENT DAY' : 'WEDDING DAY'}</Label>
+                            <Label style={{ color: '#e4d3b1', letterSpacing: 1.5 }}>{eventTypeLabel(b.wedding).toUpperCase()}</Label>
                             <Text style={styles.heroTitle}>{b.wedding.names}</Text>
                             <Text style={styles.heroText}>
                               {b.wedding.venue} ·{' '}
                               {formatTime(b.wedding.starts_at, b.wedding.timezone, language)}
                             </Text>
                           </View>
-                        </ImageBackground>
+                        </View>
                         <View style={styles.stats}>
-                          <Metric label={t('Programme')} value={b.programme.length} />
+                          <Metric icon="calendar-outline" label={t('Programme')} value={b.programme.length} />
                           {canAttend && (
-                            <Metric
+                            <Metric icon="people-outline" tone="gold"
                               label={t('Check in')}
                               value={b.attendance.filter((a) => a.checked_at).length}
                             />
                           )}
-                          {canQueue && b.wedding.kind !== 'event' && <Metric label={t('Procession')} value={queue.length} />}
+                          {canQueue && b.wedding.kind !== 'event' && <Metric icon="gift-outline" tone="rose" label={t('Procession')} value={queue.length} />}
                         </View>
-                        <Card>
+                        <View style={{ flexDirection: width >= 1100 && canAttend ? 'row' : 'column', gap: 14 }}>
+                        <Card style={{ flex: 1.5 }}>
                           <Title>{t('Programme')}</Title>
                           {b.programme.length ? (
                             b.programme
@@ -594,6 +593,17 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
                             <Empty text={t('No items yet')} />
                           )}
                         </Card>
+                        {canAttend && <Card style={{ flex: 1 }}>
+                          <Title>Guest arrivals</Title>
+                          <Label>{b.attendance.filter((a) => a.checked_at).length} {t('Check in')}</Label>
+                          {b.guests.slice(0, 4).map((g) => <View key={g.id} style={styles.line}>
+                            <View style={styles.initialAvatar}><Text style={styles.avatarText}>{g.name.slice(0, 2).toUpperCase()}</Text></View>
+                            <View style={{ flex: 1, gap: 2 }}><Text style={s.fieldLabel}>{g.name}</Text><Label>{g.status}</Label></View>
+                          </View>)}
+                          {!b.guests.length && <Empty text="No items yet" />}
+                          <Button kind="plain" onPress={() => visit('Guests')}>View guest list</Button>
+                        </Card>}
+                        </View>
                         {canQueue && b.wedding.kind !== 'event' && (
                           <Button icon="gift-outline" onPress={() => visit('Procession')}>
                             {t('Procession')}
@@ -863,13 +873,39 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
               </>
             )}
           </ScrollView>
+          {!wide && <View style={styles.tabBar}>
+            {(wid ? allowed.filter((n) => ['Overview', 'Guests', 'Programme'].includes(n.name)) : [
+              { name: 'My weddings', icon: 'albums-outline' as IconName },
+              { name: 'Discover', icon: 'compass-outline' as IconName },
+            ]).map((n) => <Pressable key={n.name} accessibilityRole="button" accessibilityState={{ selected: page === n.name }}
+              onPress={() => visit(n.name)} style={styles.tabItem}>
+              <Icon name={n.icon} color={page === n.name ? p.teal : p.muted} />
+              <Text style={[styles.tabText, page === n.name && { color: p.teal }]}>{t(n.name === 'My weddings' ? 'My events' : n.name)}</Text>
+            </Pressable>)}
+            <Pressable accessibilityRole="button" onPress={() => setModal('navigation')} style={styles.tabItem}>
+              <Icon name="menu-outline" color={p.muted} /><Text style={styles.tabText}>More</Text>
+            </Pressable>
+          </View>}
         </View>
+        </>}
         {!!notice && (
           <View accessibilityLiveRegion="polite" style={styles.toast}>
             <Text style={{ color: 'white' }}>{notice}</Text>
           </View>
         )}
-        {modal === 'auth' && <AuthSheet t={t} onClose={() => setModal(null)} />}
+        {modal === 'navigation' && <Sheet title="Navigation" onClose={() => setModal(null)}>
+          {wid && <Button kind="secondary" icon="arrow-back" onPress={() => { setModal(null); home() }}>My events</Button>}
+          {(wid ? allowed : [{ name: 'My weddings', icon: 'albums-outline' as IconName }, { name: 'Discover', icon: 'compass-outline' as IconName }])
+            .map((n) => <Button key={n.name} kind={page === n.name ? 'primary' : 'secondary'} icon={n.icon}
+              onPress={() => { visit(n.name); setModal(null) }}>{t(n.name === 'My weddings' ? 'My events' : n.name)}</Button>)}
+        </Sheet>}
+        {modal === 'auth' && <AuthSheet t={t} onClose={() => {
+          if (!pendingCreate) { setModal(null); return }
+          void db.auth.getSession().then(({ data }) => {
+            setPendingCreate(false)
+            setModal(data.session ? 'createevent' : null)
+          }).catch(() => { setPendingCreate(false); setModal(null) })
+        }} />}
         {modal === 'create' && (
           <CreateSheet
             t={t}
@@ -1014,13 +1050,17 @@ export function Workspace({ initialCode }: { initialCode?: string }) {
     </LanguageContext.Provider>
   )
 }
+function eventTypeLabel(w: Wedding) {
+  const value = w.event_type ?? (w.kind === 'event' ? 'other' : 'wedding')
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
 function WeddingCard({ w, roles, onPress }: { w: Wedding; roles: string[]; onPress: () => void }) {
   const days = Math.ceil((new Date(w.starts_at).getTime() - Date.now()) / 86400000)
   return (
     <Pressable accessibilityRole="button" onPress={onPress}>
       <Card>
         <Label style={styles.kicker}>
-          {w.country} · {w.region}
+          {eventTypeLabel(w)} · {w.country} · {w.region}
         </Label>
         <Title>{w.names}</Title>
         <Label>
@@ -1040,11 +1080,14 @@ function WeddingCard({ w, roles, onPress }: { w: Wedding; roles: string[]; onPre
     </Pressable>
   )
 }
-function Metric({ label, value }: { label: string; value: number }) {
+function Metric({ label, value, icon, tone = 'green' }: { label: string; value: number; icon: IconName; tone?: 'green' | 'gold' | 'rose' }) {
+  const color = tone === 'gold' ? '#8b754b' : tone === 'rose' ? '#9d6b57' : p.teal
+  const backgroundColor = tone === 'gold' ? '#f4eddb' : tone === 'rose' ? '#f6e8e1' : p.soft
   return (
     <Card style={styles.metric}>
-      <Label>{label}</Label>
+      <View style={{ alignSelf: 'flex-start', backgroundColor, borderRadius: 8, padding: 8 }}><Icon name={icon} color={color} /></View>
       <Text style={styles.metricValue}>{value}</Text>
+      <Label>{label}</Label>
     </Card>
   )
 }
@@ -1226,7 +1269,7 @@ function ProfileSheet({
       {!!error && <Text style={s.error}>{error}</Text>}
       {confirm && (
         <ConfirmSheet
-          title="Delete account and owned weddings?"
+          title="Delete account and owned events?"
           onClose={() => setConfirm(false)}
           onConfirm={async () => {
             await rpc('delete_account')
@@ -1314,12 +1357,15 @@ const makeStyles = () => ({
     width: 38,
     height: 38,
     borderRadius: 13,
-    backgroundColor: p.gold,
+    backgroundColor: p.teal,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   brandText: { fontFamily: 'Fraunces_600SemiBold', fontSize: 31, color: p.ink },
   sideCaption: { fontSize: 11, letterSpacing: 2, color: p.muted },
+  switcher: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 9, padding: 10,
+    borderWidth: 1, borderColor: p.line, borderRadius: 10, backgroundColor: p.white },
+  switcherIcon: { backgroundColor: p.soft, borderRadius: 8, padding: 8 },
   navItem: {
     minHeight: 46,
     flexDirection: 'row' as const,
@@ -1359,12 +1405,16 @@ const makeStyles = () => ({
     borderBottomWidth: 1,
     borderColor: p.line,
   },
+  tabBar: { flexDirection: 'row' as const, backgroundColor: p.white, borderTopWidth: 1, borderColor: p.line,
+    paddingHorizontal: 8, paddingVertical: 8, gap: 4 },
+  tabItem: { flex: 1, minHeight: 44, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
+  tabText: { color: p.muted, fontFamily: 'Figtree_600SemiBold', fontSize: 11 },
   content: { padding: 20, gap: 18, width: '100%' as const, maxWidth: 1200, alignSelf: 'center' as const },
   heading: { gap: 5, paddingVertical: 4 },
   kicker: { fontSize: 11, letterSpacing: 2, fontFamily: 'Figtree_700Bold', color: p.teal },
   hero: {
-    minHeight: 235,
-    borderRadius: 22,
+    minHeight: 205,
+    borderRadius: 12,
     overflow: 'hidden' as const,
     justifyContent: 'center' as const,
     backgroundColor: p.deep,
@@ -1375,7 +1425,7 @@ const makeStyles = () => ({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(12,43,46,.68)',
+    backgroundColor: 'rgba(25,45,33,.22)',
   },
   heroContent: { padding: 24, gap: 8 },
   heroTitle: { fontFamily: 'Fraunces_600SemiBold', fontSize: 38, color: '#fffdf8' },
@@ -1391,6 +1441,9 @@ const makeStyles = () => ({
     borderBottomWidth: 1,
     borderColor: p.line,
   },
+  initialAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: p.soft,
+    alignItems: 'center' as const, justifyContent: 'center' as const },
+  avatarText: { color: p.teal, fontFamily: 'Figtree_700Bold', fontSize: 12 },
   queueRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

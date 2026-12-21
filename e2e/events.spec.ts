@@ -16,6 +16,48 @@ const event = {
 const room = '0123456789abcdef0123456789abcdef'
 const guest = '22222222-2222-4222-8222-222222222222'
 
+test('organizer selects a conference type when creating an event', async ({ page }) => {
+  const user = '11111111-1111-4111-8111-111111111111'
+  const encode = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url')
+  const session = {
+    access_token: encode({ alg: 'HS256', typ: 'JWT' }) + '.' +
+      encode({ sub: user, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.signature',
+    refresh_token: 'test-refresh', expires_at: Math.floor(Date.now() / 1000) + 3600,
+    expires_in: 3600, token_type: 'bearer',
+    user: { id: user, email: 'owner@example.test', aud: 'authenticated', role: 'authenticated', created_at: '2025-01-01T00:00:00Z' },
+  }
+  await page.addInitScript((v) => localStorage.setItem('sb-127-auth-token', JSON.stringify(v)), session)
+  let created: any
+  await page.route('**/rest/v1/**', async (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop()
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' }
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    let result: unknown = []
+    if (name === 'create_event') { created = route.request().postDataJSON(); result = event.id }
+    if (name === 'wedding_view') result = { wedding: { ...event, owner_id: user, event_type: 'conference' }, programme: [], member: true }
+    await route.fulfill({ json: result, headers })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Create event', exact: true }).click()
+  await page.getByRole('button', { name: 'Conference', exact: true }).click()
+  if (process.env.CAPTURE_EVENT_DESIGN === '1') {
+    await page.waitForTimeout(700)
+    await page.screenshot({ path: 'docs/design/event-create-desktop.png' })
+  }
+  await page.getByLabel('Event name').fill('Community Conference')
+  await page.getByLabel('Date and time').fill('2030-01-01 12:00')
+  await page.getByLabel('Venue').fill('Main Hall')
+  await page.getByLabel('Region').fill('Central')
+  await page.getByRole('button', { name: 'Create event', exact: true }).last().click()
+  await expect.poll(() => created?.d?.event_type).toBe('conference')
+  if (process.env.CAPTURE_EVENT_DESIGN === '1') {
+    await expect(page.getByText('CONFERENCE', { exact: true })).toBeVisible()
+    await page.screenshot({ path: 'docs/design/event-overview-desktop.png' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.screenshot({ path: 'docs/design/event-overview-mobile.png', fullPage: true })
+  }
+})
+
 test('an anonymous attendee registers and checks into a room', async ({ page }) => {
   let checkIn: any
   await page.route('**/rest/v1/**', async (route) => {

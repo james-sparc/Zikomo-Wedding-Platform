@@ -11,7 +11,7 @@ export async function enablePush() {
   if (!projectId) throw new Error('Set EXPO_PUBLIC_EAS_PROJECT_ID to enable push')
   if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Wedding updates',
+      name: 'Event updates',
       importance: Notifications.AndroidImportance.HIGH,
     })
   const existing = await Notifications.getPermissionsAsync()

@@ -195,10 +195,18 @@ try {
   {
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${owner}',false)`)
   const event = (await db.query('select create_event($1::jsonb) as id', [JSON.stringify({
-    names: 'Conference', starts_at: '2030-01-01T12:00:00Z', venue: 'Hall',
+    names: 'Conference', event_type: 'conference', starts_at: '2030-01-01T12:00:00Z', venue: 'Hall',
     country: 'Malawi', region: 'Central', timezone: 'Africa/Blantyre',
     visibility: 'public', access_type: 'open',
   })])).rows[0].id
+  assert.equal((await db.query('select event_type,kind from weddings where id=$1', [event])).rows[0].event_type, 'conference')
+  await assert.rejects(() => db.query('select create_event($1::jsonb)', [JSON.stringify({ event_type: 'invalid' })]), /Invalid event type/)
+  const weddingType = (await db.query('select create_event($1::jsonb) as id', [JSON.stringify({
+    names: 'Wedding event', event_type: 'wedding', starts_at: '2030-01-01T12:00:00Z', venue: 'Hall',
+    country: 'Malawi', region: 'Central', timezone: 'Africa/Blantyre',
+  })])).rows[0].id
+  assert.deepEqual((await db.query('select kind,event_type from weddings where id=$1', [weddingType])).rows[0],
+    { kind: 'wedding', event_type: 'wedding' })
   await db.query('select room_manage($1,$2)', [event, 'Hall A'])
   const room = (await db.query('select room_list($1) as rooms', [event])).rows[0].rooms[0]
   assert.ok(room.token)

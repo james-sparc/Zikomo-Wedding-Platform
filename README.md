@@ -28,7 +28,7 @@ For Tauri sign-in and password recovery, allow `zikomo://auth/callback` in Supab
 
 ## Events and room entry
 
-Create an event from the home screen and share its invitation QR or join code. For open events, attendees can register and save their personal QR. Invite-only events require access approval. Owners add rooms under **Rooms**. Staff select a room and scan an attendee QR to mark the attendee present automatically. Display the room QR at its entrance so attendees can scan it and check themselves in. Repeated scans retain the original attendance record.
+Create an event from the home screen, choose its type and share its invitation QR or join code. Types include weddings, conferences, meetings, workshops, birthdays, festivals, corporate, community, religious and other events. Wedding workspaces retain procession tools. For open events, attendees can register and save their personal QR. Invite-only events require access approval. Owners add rooms under **Rooms**. Staff select a room and scan an attendee QR to mark the attendee present automatically. Display the room QR at its entrance so attendees can scan it and check themselves in. Repeated scans retain the original attendance record.
 
 Room check-in currently requires a network connection. Room QR codes and personal QR codes are bearer credentials, so share them carefully. A room QR can be scanned from another location if copied.
 

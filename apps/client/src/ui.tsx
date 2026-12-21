@@ -16,17 +16,17 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { errorMessage } from './api'
 
 export const palette = {
-  ink: '#10383b',
-  deep: '#102d31',
-  teal: '#17656a',
-  gold: '#e6b85f',
-  rose: '#c95669',
-  paper: '#f6f3ed',
-  white: '#fffdf8',
-  muted: '#52676a',
-  line: '#deded4',
-  soft: '#e1eeea',
-  danger: '#a32c42',
+  ink: '#272d29',
+  deep: '#263e33',
+  teal: '#31594b',
+  gold: '#a9885d',
+  rose: '#b7473e',
+  paper: '#f7f7f4',
+  white: '#ffffff',
+  muted: '#626b62',
+  line: '#e4e7e1',
+  soft: '#e8eee8',
+  danger: '#b7473e',
 }
 export const LanguageContext = createContext<(text: string) => string>((x) => x)
 function useText() {
@@ -35,17 +35,17 @@ function useText() {
 }
 const lightPalette = { ...palette }
 const darkPalette = {
-  ink: '#e6f0eb',
-  deep: '#102d31',
-  teal: '#27767a',
-  gold: '#e6b85f',
-  rose: '#df7183',
-  paper: '#14272a',
-  white: '#20373a',
-  muted: '#b3c7c4',
-  line: '#385154',
-  soft: '#28484a',
-  danger: '#c34d61',
+  ink: '#edf1eb',
+  deep: '#203329',
+  teal: '#527b64',
+  gold: '#c7a77a',
+  rose: '#d36b60',
+  paper: '#1b2520',
+  white: '#26332b',
+  muted: '#b4c0b4',
+  line: '#39493d',
+  soft: '#33473a',
+  danger: '#b7473e',
 }
 let dark = false
 export function setPalette(mode: 'light' | 'dark') {
@@ -182,6 +182,7 @@ export type Field = {
   label: string
   type?: 'text' | 'number' | 'multiline' | 'select' | 'toggle' | 'password' | 'email'
   options?: string[]
+  optionLabels?: Record<string, string>
   required?: boolean
   placeholder?: string
 }
@@ -244,7 +245,7 @@ export function Form({
                   onPress={() => change(f.key, o)}
                   style={[s.chip, values[f.key] === o && s.chipSelected]}
                 >
-                  <Text style={{ color: values[f.key] === o ? 'white' : palette.ink }}>{translate(o)}</Text>
+                  <Text style={{ color: values[f.key] === o ? 'white' : palette.ink }}>{translate(f.optionLabels?.[o] ?? o)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -278,10 +279,10 @@ export function Form({
 const makeStyles = () =>
   StyleSheet.create({
     label: { fontFamily: 'Figtree_400Regular', color: palette.muted, fontSize: 15, lineHeight: 22 },
-    title: { fontFamily: 'Fraunces_600SemiBold', fontSize: 28, color: palette.ink },
+    title: { fontFamily: 'Fraunces_600SemiBold', fontSize: 25, color: palette.ink },
     button: {
       minHeight: 46,
-      borderRadius: 12,
+      borderRadius: 8,
       paddingHorizontal: 16,
       paddingVertical: 10,
       flexDirection: 'row',
@@ -298,8 +299,8 @@ const makeStyles = () =>
       backgroundColor: palette.white,
       borderWidth: 1,
       borderColor: palette.line,
-      borderRadius: 20,
-      padding: 20,
+      borderRadius: 12,
+      padding: 18,
       gap: 14,
     },
     empty: { alignItems: 'center', padding: 24, gap: 8 },
@@ -314,7 +315,7 @@ const makeStyles = () =>
       width: '100%',
       maxHeight: '90%',
       backgroundColor: palette.paper,
-      borderRadius: 22,
+      borderRadius: 14,
       padding: 22,
       gap: 16,
     },
@@ -324,7 +325,7 @@ const makeStyles = () =>
       borderWidth: 1,
       borderColor: palette.line,
       backgroundColor: palette.white,
-      borderRadius: 12,
+      borderRadius: 8,
       padding: 13,
       minHeight: 48,
       fontFamily: 'Figtree_400Regular',

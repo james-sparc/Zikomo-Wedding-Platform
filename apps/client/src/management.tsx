@@ -48,6 +48,10 @@ export function Management({
   const [error, setError] = useState('')
   const challenge = useChallenge()
   const w = b.wedding
+  const roleLabels: Record<string, string> = w.kind === 'event'
+    ? { couple: 'Organizer', mc: 'Host', protocol: 'Coordinator', chair: 'Planning lead', treasurer: 'Treasurer', usher: 'Check-in staff', vendor: 'Supplier' }
+    : {}
+  const roleField = (): Field => ({ ...field('role', 'Role', 'select', true, ['mc', 'protocol', 'chair', 'treasurer', 'usher', 'vendor']), optionLabels: roleLabels })
   const edit = (
     action: string,
     title: string,
@@ -234,14 +238,7 @@ export function Management({
                 'Invite',
                 [
                   field('contact', 'Contact'),
-                  field('role', 'Role', 'select', true, [
-                    'mc',
-                    'protocol',
-                    'chair',
-                    'treasurer',
-                    'usher',
-                    'vendor',
-                  ]),
+                  roleField(),
                 ],
                 { role: 'mc' },
               )
@@ -259,7 +256,7 @@ export function Management({
           row(
             m.user_id + m.role,
             m.name || m.user_id,
-            m.role,
+            roleLabels[m.role] ?? m.role,
             undefined,
             m.role === 'couple' ? undefined : () => remove('role.remove', m.user_id),
             m.role === 'couple' ? null : (
@@ -270,14 +267,7 @@ export function Management({
                     'role.change',
                     'Change role',
                     [
-                      field('role', 'Role', 'select', true, [
-                        'mc',
-                        'protocol',
-                        'chair',
-                        'treasurer',
-                        'usher',
-                        'vendor',
-                      ]),
+                      roleField(),
                     ],
                     { id: m.user_id, old_role: m.role, role: m.role },
                   )
@@ -292,7 +282,7 @@ export function Management({
           row(
             i.id,
             i.contact,
-            i.role + ' · ' + i.status,
+            (roleLabels[i.role] ?? i.role) + ' · ' + i.status,
             undefined,
             i.status === 'pending' ? () => remove('invite.cancel', i.id) : undefined,
           ),
@@ -401,12 +391,12 @@ export function Management({
           onPress={() =>
             edit(
               'wedding.update',
-              'Wedding settings',
+              'Event settings',
               [
                 field('names', 'Name'),
                 field('visibility', 'Visibility', 'select', true, ['private', 'public']),
                 field('access_type', 'Access', 'select', true, ['open', 'invite']),
-                field('song_approval', 'Song approval', 'toggle', false),
+                ...(w.kind !== 'event' ? [field('song_approval', 'Song approval', 'toggle', false)] : []),
                 field('retention_days', 'Guest data retention days', 'number'),
               ],
               w,

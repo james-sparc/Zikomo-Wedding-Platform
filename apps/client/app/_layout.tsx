@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, Platform, View } from 'react-native'
 import { loadConnection } from '../src/api'
 import { isTauri, listenForTauriLinks } from '../src/tauri'
+import { palette } from '../src/ui'
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15000 } } })
 export default function Layout() {
@@ -44,8 +45,8 @@ export default function Layout() {
   }, [])
   if ((!loaded && !fontError) || !connectionReady)
     return (
-      <View style={{ flex: 1, backgroundColor: '#102d31', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator color="#e6b85f" />
+      <View style={{ flex: 1, backgroundColor: palette.deep, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator color={palette.gold} />
       </View>
     )
   return (

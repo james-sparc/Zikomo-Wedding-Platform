@@ -13,6 +13,7 @@ import { Button, Card, Empty, Form, Label, Sheet, Title, s } from './ui'
 type Room = { id: string; name: string; active: boolean; token?: string; count?: number }
 type RoomInfo = { room: string; wedding_id: string; event: string }
 type Entry = { name: string; room: string; already_present: boolean }
+export const eventTypes = ['Wedding', 'Conference', 'Meeting', 'Workshop', 'Birthday', 'Festival', 'Corporate', 'Community', 'Religious', 'Other']
 const receiptKey = (id: string) => 'zikomo:event-guest:' + id
 export function roomToken(raw: string) {
   const value = raw.match(/\/room\/([a-f0-9]{32})(?:[/?#]|$)/i)?.[1]
@@ -32,6 +33,7 @@ export function CreateEventSheet({ onClose, onCreated }: { onClose: () => void; 
     <Sheet title="Create event" onClose={onClose}>
       <Form
         fields={[
+          { key: 'event_type', label: 'Event type', type: 'select', options: eventTypes, required: true },
           { key: 'names', label: 'Event name', required: true },
           { key: 'date', label: 'Date and time', required: true, placeholder: 'YYYY-MM-DD HH:mm' },
           { key: 'venue', label: 'Venue', required: true },
@@ -45,7 +47,7 @@ export function CreateEventSheet({ onClose, onCreated }: { onClose: () => void; 
         button="Create event"
         submit={async (v) => {
           const id = await rpc<string>('create_event', {
-            d: { ...v, starts_at: zonedInstant(v.date, v.timezone), currency: 'MWK', language: 'en' },
+            d: { ...v, event_type: v.event_type.toLowerCase(), starts_at: zonedInstant(v.date, v.timezone), currency: 'MWK', language: 'en' },
           })
           onCreated(id)
         }}

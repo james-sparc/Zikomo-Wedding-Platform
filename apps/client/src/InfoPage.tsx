@@ -15,11 +15,11 @@ export function InfoPage({ kind }: { kind: 'privacy' | 'terms' }) {
         {privacy ? (
           <>
             <Label>
-              Zikomo uses account details, wedding settings, guest records and procession details to run the
-              wedding workspace. Organizers can see information needed for their wedding roles.
+              Zikomo uses account details, event settings, guest records and programme details to run your
+              event workspace. Organizers can see information needed for their assigned roles.
             </Label>
             <Label>
-              When you register, the wedding team can see your name, slot, group size, song and note.
+              When you register, the event team can see your registration details. For a procession, this can include your slot, group size, song and note.
               Anonymous registrations use a private editing link. Keep that link safe.
             </Label>
             <Label>
@@ -28,18 +28,18 @@ export function InfoPage({ kind }: { kind: 'privacy' | 'terms' }) {
             </Label>
             <Label>
               Organizers set the guest data retention period. You can export or delete your account from your
-              profile. Deleting an account also deletes weddings you own.
+              profile. Deleting an account also deletes events you own.
             </Label>
             <Label>
-              Contact your wedding organizer for questions about a guest record or to request assistance with
+              Contact your event organizer for questions about a guest record or to request assistance with
               your information.
             </Label>
           </>
         ) : (
           <>
             <Label>
-              Use Zikomo respectfully and provide accurate information when creating a wedding or registering
-              for a procession.
+              Use Zikomo respectfully and provide accurate information when creating an event or registering
+              as a guest.
             </Label>
             <Label>
               Organizers are responsible for their listings, invitations and guest information. Public
@@ -47,10 +47,10 @@ export function InfoPage({ kind }: { kind: 'privacy' | 'terms' }) {
             </Label>
             <Label>
               Song links are provided for the MC to review. Gifts are arranged outside the application. Budget
-              payments and pledges are records entered by the wedding team.
+              payments and pledges are records entered by the event team.
             </Label>
             <Label>
-              Keep your account and private registration links secure. Contact your wedding organizer if a
+              Keep your account and private registration links secure. Contact your event organizer if a
               registration needs attention.
             </Label>
           </>

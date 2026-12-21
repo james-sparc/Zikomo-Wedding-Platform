@@ -11,6 +11,7 @@ node_modules/
 apps/tauri/src-tauri/icons/android/
 apps/tauri/src-tauri/icons/ios/
 .toolchains/
+reference/ui-design-system/
 .env
 .env.*
 !.env.example

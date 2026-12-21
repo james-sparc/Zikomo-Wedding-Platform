@@ -10,6 +10,7 @@ Zikomo is a universal Expo/React Native app for weddings and general events. Tau
 | Workspace | `apps/client/src/Workspace.tsx` | Navigation, overview, live procession, attendance and dialogs |
 | Management | `apps/client/src/management.tsx` | Guests, programme, team, checklist, budget, pledges and settings |
 | Events | `apps/client/src/EventFeatures.tsx` | Event creation, registration, room QR and self/staff entry |
+| Design | `apps/client/src/ui.tsx`, `PublicLanding.tsx`, `DesignArtwork.tsx` | Shared theme, controls, landing and event artwork |
 | Activity | `apps/client/src/ActivityTracker.tsx` | Owner activity history, filtering and pagination |
 | Forms and scanning | `apps/client/src/flows.tsx`, `WebScanner.web.tsx` | Registration, QR, camera and code entry |
 | Data access | `apps/client/src/api.ts`, `workspace-data.ts` | Supabase RPC, queries, local cache, outbox and realtime |
@@ -40,6 +41,7 @@ Workspace sections are state within `/`, including Overview, Procession, Guests,
 | Flow | Main RPC or data | Implementation |
 | --- | --- | --- |
 | Create and join | `create_wedding`, `create_event`, `lookup_wedding`, `join_wedding`, `join_public` | Migrations 002, 003, 009 |
+| Event categories | `create_event`, `weddings.event_type` | Migration 011, validated categories and existing-event backfill |
 | Register for procession | `available_slots`, `register_slot`, `registration_receipt` | Migrations 002, 008 |
 | Manage workspace | `manage`, `accept_invite` | Migration 003 |
 | Live queue and attendance | `queue_action`, `check_in`, `projector`, `queue_events` | Migrations 002, 004 |
